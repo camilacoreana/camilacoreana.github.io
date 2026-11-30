@@ -6,7 +6,7 @@
 <title>2026년을 돌아보며</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 따뜻하고 장난스러운 한 해 마무리, 교실 큰 화면에서 또렷하게
    IDEA: 질문 30개가 적힌 커다란 돌림판 — 멈춘 칸의 질문이 쪽지로 펼쳐짐
@@ -75,7 +75,7 @@ h1{margin:0;font-size:clamp(30px,4.4vw,48px);line-height:1.05;text-wrap:balance}
 .modal[hidden]{display:none}
 .mbox{position:relative;background:#fffaf6;color:#3d1f33;border-radius:26px;padding:clamp(28px,5vw,64px);width:min(100%,1000px);max-height:90vh;overflow:auto;border-top:14px solid var(--c,#ffcf3f)}
 #modal .mbox{background:var(--c,#fff59d);border:0;border-radius:3px 3px 6px 30px/3px 3px 6px 16px;box-shadow:0 30px 60px rgba(0,0,0,.4);color:#2e1d16}
-#modal .ma{font-family:"Nanum Pen Script","Gowun Dodum",cursive;font-size:clamp(40px,5vw,70px);line-height:1.15}
+#modal .ma{font-family:"Gowun Dodum",sans-serif;font-size:clamp(28px,3.4vw,46px);line-height:1.45}
 #modal .mwho{font-family:"Gaegu","Jua",sans-serif;font-weight:700}
 #modal .mclose{border-color:rgba(46,29,22,.3);color:#2e1d16}
 .mclose{position:absolute;top:14px;right:14px;min-height:44px;padding:6px 16px;border-radius:12px;border:2px solid #ecd5cc;background:transparent;color:#3d1f33;font-size:16px;cursor:pointer}
@@ -89,7 +89,7 @@ h1{margin:0;font-size:clamp(30px,4.4vw,48px);line-height:1.05;text-wrap:balance}
 .ans::after{content:"";position:absolute;right:0;bottom:0;width:26px;height:26px;background:linear-gradient(135deg,rgba(0,0,0,.12) 0 50%,#c99d70 50%);border-radius:0 0 4px 0}
 .who{font-family:"Gaegu","Jua",sans-serif;font-weight:700;font-size:23px;padding-right:46px;line-height:1.2}
 .aq{margin:6px 0 10px;padding-bottom:8px;border-bottom:1.5px dashed rgba(46,29,22,.25);color:#5b4034;font-size:15px;line-height:1.4}
-.aa{margin:0;font-family:"Nanum Pen Script","Gowun Dodum",cursive;font-size:31px;line-height:1.2;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
+.aa{margin:0;font-family:"Gowun Dodum",sans-serif;font-size:22px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
 .del{position:absolute;top:10px;right:6px;min-width:44px;min-height:44px;border:0;background:transparent;color:#6b4a3a;font-size:14px;cursor:pointer;border-radius:10px;opacity:.7}.del:hover{opacity:1;background:rgba(0,0,0,.06)}
 .empty{color:light-dark(#7a4d63,#d6b3c3);margin:0}
 @media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
@@ -268,9 +268,23 @@ $("fs").addEventListener("click",()=>{
 });
 let answers=[];
 const AKEY="review2026-answers";
-try{const a=JSON.parse(localStorage.getItem(AKEY));if(Array.isArray(a))answers=a}catch(e){}
+const SB="https://wmyzawpnlaxdmewydzlb.supabase.co",SBK="sb_publishable_eo4du3paBn0VIeHAWsmNtQ_3bUjNInI";
+const H={"apikey":SBK,"Content-Type":"application/json"};
 try{const g=localStorage.getItem(AKEY+"-grade");if(g)$("grade").value=g}catch(e){}
-const saveA=()=>{try{localStorage.setItem(AKEY,JSON.stringify(answers))}catch(e){}};
+let loadErr=false;
+async function loadA(){
+ try{
+  const r=await fetch(`${SB}/rest/v1/answers?select=id,grade,name,question,answer&order=id.asc`,{headers:H});
+  if(!r.ok)throw 0;
+  const rows=await r.json();
+  answers=rows.map(x=>({id:x.id,g:String(x.grade),n:String(x.name),q:String(x.question),a:String(x.answer)}));
+  loadErr=false;
+ }catch(e){loadErr=true}
+}
+async function rpc(fn,body){
+ const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:"POST",headers:H,body:JSON.stringify(body)});
+ if(!r.ok)throw 0;return await r.json();
+}
 let seen=null;
 function renderAnswers(){
  const fq=$("fq"),keep=fq.value;
@@ -278,19 +292,23 @@ function renderAnswers(){
  fq.value=keep;
  const qf=fq.value===""?null:QS[Number(fq.value)],gf=$("fg").value;
  const list=answers.map((a,k)=>({a,k})).filter(({a})=>(!qf||a.q===qf)&&(!gf||a.g===gf)).reverse();
- const isNew=k=>seen&&!seen.has(answers[k].t+answers[k].n);
+ const isNew=k=>seen&&!seen.has(answers[k].id);
  $("answers").innerHTML=list.map(({a,k})=>`<article class="ans${isNew(k)?" new":""}" data-open="${k}" style="--c:${NOTE[k%NOTE.length]};--r:${(((k*37)%9)-4)*.6}deg"><div class="who">${esc(a.g)} · ${esc(a.n)}</div><p class="aq">${esc(a.q)}</p><p class="aa">${esc(a.a)}</p><button class="del" data-k="${k}" aria-label="이 답 지우기">지우기</button></article>`).join("");
- seen=new Set(answers.map(a=>a.t+a.n));
+ seen=new Set(answers.map(a=>a.id));
  $("noAns").hidden=list.length>0;
  $("noAns").textContent=answers.length?"이 조건에 맞는 답이 없어요.":"아직 저장한 답이 없어요. 학생 화면에서 답을 저장하면 여기에 바로 나타나요.";
- $("tcount").textContent=`지금까지 ${answers.length}개의 답이 모였어요`;
+ $("tcount").textContent=loadErr?"답을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.":`지금까지 ${answers.length}개의 답이 모였어요`;
 }
 $("fq").addEventListener("change",renderAnswers);
 $("fg").addEventListener("change",renderAnswers);
-function loadA(){try{const a=JSON.parse(localStorage.getItem(AKEY));answers=Array.isArray(a)?a:[]}catch(e){}}
-window.addEventListener("storage",e=>{if(e.key===AKEY){loadA();renderAnswers()}});
-let lastRaw=null;
-setInterval(()=>{let r=null;try{r=localStorage.getItem(AKEY)}catch(e){}if(r!==lastRaw){lastRaw=r;loadA();renderAnswers()}},1500);
+let lastSig="";
+async function refresh(force){
+ if(location.hash!=="#teacher")return;
+ await loadA();
+ const sig=answers.map(a=>a.id).join(",")+"|"+loadErr;
+ if(force||sig!==lastSig){lastSig=sig;renderAnswers()}
+}
+setInterval(()=>refresh(false),3000);
 $("answers").addEventListener("click",e=>{
  if(e.target.closest(".del"))return;
  const c=e.target.closest("[data-open]");if(!c)return;
@@ -307,47 +325,60 @@ function route(){
  const t=location.hash==="#teacher";
  $("teacherView").hidden=!t;$("studentView").hidden=t;
  document.title=t?"선생님 페이지 · 2026년을 돌아보며":"2026년을 돌아보며";
- if(t)renderAnswers();
+ if(t){renderAnswers();refresh(true)}
 }
 window.addEventListener("hashchange",route);
 $("fs2").addEventListener("click",()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
 $("answer").addEventListener("input",()=>{const l=$("answer").value.trim().length;$("cnt").textContent=l>=20?`${l}자 ✓`:`${l}자 / 20자`;$("cnt").classList.toggle("ok",l>=20)});
-$("form").addEventListener("submit",e=>{
+let saving=false;
+$("form").addEventListener("submit",async e=>{
  e.preventDefault();
+ if(saving)return;
  const g=$("grade").value,n=$("name").value.trim(),a=$("answer").value.trim();
  if(!g||!n||a.length<20){$("msg").textContent=!g?"학년을 골라 주세요.":!n?"이름을 써 주세요.":`답을 20자 이상 써 주세요. (지금 ${a.length}자)`;return}
  if(cur<0)return;
- answers.push({g,n,q:QS[cur],a,t:Date.now()});saveA();renderAnswers();
+ const btn=$("form").querySelector(".save");
+ saving=true;btn.disabled=true;btn.textContent="저장하는 중…";$("msg").textContent="";
+ try{
+  const r=await fetch(`${SB}/rest/v1/answers`,{method:"POST",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({grade:g,name:n,question:QS[cur],answer:a})});
+  if(!r.ok)throw 0;
+ }catch(err){
+  $("msg").textContent="저장이 안 됐어요. 인터넷 연결을 확인하고 다시 눌러 주세요.";
+  return;
+ }finally{saving=false;btn.disabled=false;btn.textContent="답 저장하기"}
  try{localStorage.setItem(AKEY+"-grade",g)}catch(e){}
  $("form").hidden=true;$("hint").textContent="";
  $("msg").textContent=`${n}의 답을 저장했어요! 다음 친구가 돌려 볼까요?`;
  $("cardbtns").innerHTML="";
 });
-const PW="2041";
 let pending=null;
 function askPw(title,fn){
  pending=fn;$("pwTitle").textContent=title;$("pwIn").value="";$("pwMsg").textContent="";
  $("pwModal").hidden=false;$("pwIn").focus();
 }
 const closePw=()=>{$("pwModal").hidden=true;pending=null};
-$("pwForm").addEventListener("submit",e=>{
+$("pwForm").addEventListener("submit",async e=>{
  e.preventDefault();
- if($("pwIn").value!==PW){$("pwMsg").textContent="비밀번호가 맞지 않아요.";$("pwIn").value="";$("pwIn").focus();return}
- const fn=pending;closePw();if(fn)fn();
+ const fn=pending;if(!fn)return;
+ const pw=$("pwIn").value;
+ try{
+  const ok=await fn(pw);
+  if(!ok){$("pwMsg").textContent="비밀번호가 맞지 않아요.";$("pwIn").value="";$("pwIn").focus();return}
+  closePw();refresh(true);
+ }catch(err){$("pwMsg").textContent="지우지 못했어요. 인터넷 연결을 확인해 주세요."}
 });
 $("pwCancel").addEventListener("click",closePw);
 $("pwModal").addEventListener("click",e=>{if(e.target.id==="pwModal")closePw()});
 $("answers").addEventListener("click",e=>{
  const b=e.target.closest(".del");if(!b)return;
  const k=Number(b.dataset.k),a=answers[k];if(!a)return;
- askPw(`${a.g} · ${a.n}의 답을 지울까요?`,()=>{const i=answers.indexOf(a);if(i>=0){answers.splice(i,1);saveA();renderAnswers()}});
+ askPw(`${a.g} · ${a.n}의 답을 지울까요?`,pw=>rpc("delete_answer",{p_id:a.id,p_password:pw}));
 });
 $("clear").addEventListener("click",()=>{
  if(!answers.length)return;
- askPw(`답 ${answers.length}개를 모두 지울까요?`,()=>{answers=[];saveA();renderAnswers()});
+ askPw(`답 ${answers.length}개를 모두 지울까요?`,pw=>rpc("clear_answers",{p_password:pw}));
 });
 
-try{lastRaw=localStorage.getItem(AKEY)}catch(e){}
 renderAnswers();
 route();
 drawWheel();
