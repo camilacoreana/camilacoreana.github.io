@@ -104,6 +104,23 @@ button:focus-visible,#jar:focus-visible,.form select:focus-visible,.form input:f
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}#jar{width:min(100%,640px)}}
 @media(max-width:600px){.draw{width:100%}}
 
+@media print{
+ @page{size:A4;margin:12mm}
+ body{background:#fff}
+ #studentView,.tlink,.modal,#teacherView .tools,#teacherView .filters,#tcount,#noAns,.acts{display:none!important}
+ #teacherView{background:#fff!important;min-height:0;padding:0}
+ #teacherView .wrap{max-width:none}
+ .bhead{margin-bottom:10mm;justify-content:center}
+ .board h2{font-size:28pt;text-align:center}
+ .answers{display:block;padding-top:4mm;font-size:0}
+ .ans{break-inside:avoid;page-break-inside:avoid;min-height:0;cursor:auto;box-shadow:none;border:.3mm solid rgba(0,0,0,.14);-webkit-print-color-adjust:exact;print-color-adjust:exact;transition:none;animation:none!important}
+ .ans::after{background:linear-gradient(135deg,rgba(0,0,0,.12) 0 50%,#fff 50%)}
+ .ans::before{background:rgba(0,0,0,.08);top:0;height:5mm;transform:translateX(-50%)}
+ .ans{display:inline-block;vertical-align:top;width:31.3%;margin:0 1% 8mm;transform:none!important}
+ .who{padding-right:0;font-size:14pt}
+ .aq{font-size:9.5pt}
+ .aa{font-size:12.5pt}
+}
 </style>
 </head>
 <body>
@@ -157,7 +174,7 @@ button:focus-visible,#jar:focus-visible,.form select:focus-visible,.form input:f
     <h2>우리들의 2026년</h2>
     <p class="sub" id="tcount"></p>
    </div>
-   <div class="tools"><a class="ghost" href="#student" style="text-decoration:none;display:inline-flex;align-items:center">← 돌림판으로</a><button class="ghost" id="fs2">큰 화면으로</button><button class="ghost" id="clear">답 모두 지우기</button></div>
+   <div class="tools"><a class="ghost" href="#student" style="text-decoration:none;display:inline-flex;align-items:center">← 돌림판으로</a><button class="ghost" id="print">인쇄하기</button><button class="ghost" id="fs2">큰 화면으로</button><button class="ghost" id="clear">답 모두 지우기</button></div>
   </div>
   <div class="filters">
    <select id="fq" aria-label="질문으로 보기"></select>
@@ -349,6 +366,7 @@ function route(){
  if(t){renderAnswers();refresh(true)}
 }
 window.addEventListener("hashchange",route);
+$("print").addEventListener("click",()=>{try{window.print()}catch(e){}});
 $("fs2").addEventListener("click",()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
 $("answer").addEventListener("input",()=>{const l=$("answer").value.trim().length;$("cnt").textContent=l>=20?`${l}자 ✓`:`${l}자 / 20자`;$("cnt").classList.toggle("ok",l>=20)});
 let saving=false;
