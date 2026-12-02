@@ -87,10 +87,17 @@ h1{margin:0;font-size:clamp(30px,4.4vw,48px);line-height:1.05;text-wrap:balance}
 .ans:hover{transform:rotate(0) scale(1.03);z-index:2}
 .ans::before{content:"";position:absolute;top:-12px;left:50%;width:96px;height:26px;transform:translateX(-50%) rotate(calc(var(--r) * -2));background:rgba(255,255,255,.5);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .ans::after{content:"";position:absolute;right:0;bottom:0;width:26px;height:26px;background:linear-gradient(135deg,rgba(0,0,0,.12) 0 50%,#c99d70 50%);border-radius:0 0 4px 0}
-.who{font-family:"Gaegu","Jua",sans-serif;font-weight:700;font-size:23px;padding-right:46px;line-height:1.2}
+.who{font-family:"Gaegu","Jua",sans-serif;font-weight:700;font-size:23px;padding-right:110px;line-height:1.2}
 .aq{margin:6px 0 10px;padding-bottom:8px;border-bottom:1.5px dashed rgba(46,29,22,.25);color:#5b4034;font-size:15px;line-height:1.4}
 .aa{margin:0;font-family:"Gowun Dodum",sans-serif;font-size:22px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
-.del{position:absolute;top:10px;right:6px;min-width:44px;min-height:44px;border:0;background:transparent;color:#6b4a3a;font-size:14px;cursor:pointer;border-radius:10px;opacity:.7}.del:hover{opacity:1;background:rgba(0,0,0,.06)}
+.acts{position:absolute;top:8px;right:6px;display:flex}
+.del,.edit{min-width:44px;min-height:44px;border:0;background:transparent;color:#6b4a3a;font-size:14px;cursor:pointer;border-radius:10px;opacity:.7;padding:0 6px}.del:hover,.edit:hover{opacity:1;background:rgba(0,0,0,.06)}
+.editbox{width:min(100%,640px);display:flex;flex-direction:column;gap:10px}
+.editbox label{display:flex;flex-direction:column;gap:4px;font-size:15px;color:#7a4d63}
+.editbox select,.editbox input,.editbox textarea{font:inherit;font-size:18px;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid #ecd5cc;background:#fff;color:#3d1f33}
+.editbox textarea{min-height:160px;resize:vertical;line-height:1.6}
+.editbox .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+.editq{margin:0;color:#7a4d63;font-size:15px}
 .empty{color:light-dark(#7a4d63,#d6b3c3);margin:0}
 @media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
 button:focus-visible,#jar:focus-visible,.form select:focus-visible,.form input:focus-visible,.form textarea:focus-visible{outline:3px solid #2f6fd6;outline-offset:3px}
@@ -167,6 +174,20 @@ button:focus-visible,#jar:focus-visible,.form select:focus-visible,.form input:f
   <input id="pwIn" type="password" inputmode="numeric" autocomplete="off">
   <p class="msg" id="pwMsg" aria-live="polite"></p>
   <div class="row"><button class="save" type="submit">지우기</button><button class="mclose" type="button" id="pwCancel" style="position:static">취소</button></div>
+ </form>
+</div>
+<div class="modal" id="editModal" hidden>
+ <form class="mbox editbox" id="editForm" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <p class="pwt" id="editTitle">답 고치기</p>
+  <p class="editq" id="editQ"></p>
+  <div class="two">
+   <label>학년<select id="eG"><option>1학년</option><option>2학년</option><option>3학년</option><option>4학년</option><option>5학년</option><option>6학년</option><option>선생님(학부모)</option></select></label>
+   <label>이름<input id="eN" maxlength="20" autocomplete="off"></label>
+  </div>
+  <label>답<textarea id="eA" maxlength="500"></textarea></label>
+  <label>선생님 비밀번호<input id="ePw" type="password" inputmode="numeric" autocomplete="off"></label>
+  <p class="msg" id="eMsg" aria-live="polite"></p>
+  <div class="row"><button class="save" type="submit" style="padding:0 28px">고친 내용 저장</button><button class="mclose" type="button" id="eCancel" style="position:static">취소</button></div>
  </form>
 </div>
 <div class="modal" id="modal" hidden>
@@ -293,7 +314,7 @@ function renderAnswers(){
  const qf=fq.value===""?null:QS[Number(fq.value)],gf=$("fg").value;
  const list=answers.map((a,k)=>({a,k})).filter(({a})=>(!qf||a.q===qf)&&(!gf||a.g===gf)).reverse();
  const isNew=k=>seen&&!seen.has(answers[k].id);
- $("answers").innerHTML=list.map(({a,k})=>`<article class="ans${isNew(k)?" new":""}" data-open="${k}" style="--c:${NOTE[k%NOTE.length]};--r:${(((k*37)%9)-4)*.6}deg"><div class="who">${esc(a.g)} · ${esc(a.n)}</div><p class="aq">${esc(a.q)}</p><p class="aa">${esc(a.a)}</p><button class="del" data-k="${k}" aria-label="이 답 지우기">지우기</button></article>`).join("");
+ $("answers").innerHTML=list.map(({a,k})=>`<article class="ans${isNew(k)?" new":""}" data-open="${k}" style="--c:${NOTE[k%NOTE.length]};--r:${(((k*37)%9)-4)*.6}deg"><div class="who">${esc(a.g)} · ${esc(a.n)}</div><p class="aq">${esc(a.q)}</p><p class="aa">${esc(a.a)}</p><div class="acts"><button class="edit" data-k="${k}" aria-label="이 답 고치기">고치기</button><button class="del" data-k="${k}" aria-label="이 답 지우기">지우기</button></div></article>`).join("");
  seen=new Set(answers.map(a=>a.id));
  $("noAns").hidden=list.length>0;
  $("noAns").textContent=answers.length?"이 조건에 맞는 답이 없어요.":"아직 저장한 답이 없어요. 학생 화면에서 답을 저장하면 여기에 바로 나타나요.";
@@ -305,12 +326,12 @@ let lastSig="";
 async function refresh(force){
  if(location.hash!=="#teacher")return;
  await loadA();
- const sig=answers.map(a=>a.id).join(",")+"|"+loadErr;
+ const sig=JSON.stringify(answers)+"|"+loadErr;
  if(force||sig!==lastSig){lastSig=sig;renderAnswers()}
 }
 setInterval(()=>refresh(false),3000);
 $("answers").addEventListener("click",e=>{
- if(e.target.closest(".del"))return;
+ if(e.target.closest(".acts"))return;
  const c=e.target.closest("[data-open]");if(!c)return;
  const a=answers[Number(c.dataset.open)];if(!a)return;
  $("mwho").textContent=`${a.g} · ${a.n}`;$("mq").textContent=a.q;$("ma").textContent=a.a;
@@ -320,7 +341,7 @@ $("answers").addEventListener("click",e=>{
 const closeM=()=>{$("modal").hidden=true};
 $("mclose").addEventListener("click",closeM);
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeM()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeM();closePw()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeM();closePw();closeE()}});
 function route(){
  const t=location.hash==="#teacher";
  $("teacherView").hidden=!t;$("studentView").hidden=t;
@@ -351,9 +372,9 @@ $("form").addEventListener("submit",async e=>{
  $("msg").textContent=`${n}의 답을 저장했어요! 다음 친구가 돌려 볼까요?`;
  $("cardbtns").innerHTML="";
 });
-let pending=null;
+let pending=null,okPw="";
 function askPw(title,fn){
- pending=fn;$("pwTitle").textContent=title;$("pwIn").value="";$("pwMsg").textContent="";
+ pending=fn;$("pwTitle").textContent=title;$("pwIn").value=okPw;$("pwMsg").textContent="";
  $("pwModal").hidden=false;$("pwIn").focus();
 }
 const closePw=()=>{$("pwModal").hidden=true;pending=null};
@@ -363,11 +384,37 @@ $("pwForm").addEventListener("submit",async e=>{
  const pw=$("pwIn").value;
  try{
   const ok=await fn(pw);
-  if(!ok){$("pwMsg").textContent="비밀번호가 맞지 않아요.";$("pwIn").value="";$("pwIn").focus();return}
-  closePw();refresh(true);
+  if(!ok){okPw="";$("pwMsg").textContent="비밀번호가 맞지 않아요.";$("pwIn").value="";$("pwIn").focus();return}
+  okPw=pw;closePw();refresh(true);
  }catch(err){$("pwMsg").textContent="지우지 못했어요. 인터넷 연결을 확인해 주세요."}
 });
 $("pwCancel").addEventListener("click",closePw);
+let editing=null;
+const closeE=()=>{$("editModal").hidden=true;editing=null};
+$("answers").addEventListener("click",e=>{
+ const b=e.target.closest(".edit");if(!b)return;
+ const a=answers[Number(b.dataset.k)];if(!a)return;
+ editing=a;
+ $("editTitle").textContent=`${a.g} · ${a.n}의 답 고치기`;$("editQ").textContent=a.q;
+ $("eG").value=a.g;$("eN").value=a.n;$("eA").value=a.a;$("ePw").value=okPw;$("eMsg").textContent="";
+ $("editModal").hidden=false;$("eA").focus();
+});
+$("eCancel").addEventListener("click",closeE);
+$("editModal").addEventListener("click",e=>{if(e.target.id==="editModal")closeE()});
+$("editForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!editing)return;
+ const g=$("eG").value,n=$("eN").value.trim(),a=$("eA").value.trim(),pw=$("ePw").value;
+ if(!n||!a){$("eMsg").textContent=!n?"이름을 써 주세요.":"답을 써 주세요.";return}
+ if(!pw){$("eMsg").textContent="비밀번호를 넣어 주세요.";$("ePw").focus();return}
+ const btn=$("editForm").querySelector(".save");btn.disabled=true;
+ try{
+  const ok=await rpc("update_answer",{p_id:editing.id,p_password:pw,p_grade:g,p_name:n,p_answer:a});
+  if(!ok){okPw="";$("eMsg").textContent="비밀번호가 맞지 않아요.";$("ePw").value="";$("ePw").focus();return}
+  okPw=pw;closeE();refresh(true);
+ }catch(err){$("eMsg").textContent="저장하지 못했어요. 인터넷 연결을 확인해 주세요."}
+ finally{btn.disabled=false}
+});
 $("pwModal").addEventListener("click",e=>{if(e.target.id==="pwModal")closePw()});
 $("answers").addEventListener("click",e=>{
  const b=e.target.closest(".del");if(!b)return;
