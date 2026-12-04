@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>독후감상문 모아보기 (교사용)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--peach:#f4a38a;--peach-d:#d9775b;--peach-l:#fde9e1;--leaf:#5b8c5a;--leaf-l:#e6f0e3;--ink:#3a2f2a;--sub:#7a6a62;--line:#ecdcd3;--bg:#fff9f5}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Pretendard,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+  header{background:linear-gradient(135deg,#fbc4b0,#f4a38a);color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:22px}
+  main{max-width:1000px;margin:18px auto 60px;padding:0 14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+  input,select{font:inherit;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fffdfb}
+  button{font:inherit;font-weight:700;border:none;border-radius:10px;padding:9px 16px;cursor:pointer;background:var(--peach-l);color:var(--peach-d)}
+  button.primary{background:var(--peach-d);color:#fff}
+  button.del{background:#fee2e2;color:#b91c1c}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .bar .grow{flex:1}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+  th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+  th{background:var(--peach-l);color:var(--peach-d)}
+  tr.item{cursor:pointer}
+  tr.item:hover{background:#fffaf7}
+  .detail td{background:#fffcfa}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.two{grid-template-columns:1fr}}
+  .paper{white-space:pre-wrap;line-height:1.9;border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff}
+  .paper h3{margin:0 0 6px;text-align:center;white-space:normal}
+  .ws dt{font-weight:700;color:var(--peach-d);margin-top:8px;font-size:14px}
+  .ws dd{margin:0;white-space:pre-wrap;font-size:14px}
+  .muted{color:var(--sub);font-size:14px}
+  #printArea{display:none}
+  @media print{
+    body{background:#fff}
+    header,main{display:none}
+    #printArea{display:block}
+    .page{page-break-after:always;padding:10mm 6mm;font-size:12pt;line-height:1.9}
+    .page:last-child{page-break-after:auto}
+    .page h2{text-align:center;margin:0 0 4px;font-size:17pt}
+    .page .by{text-align:right;margin-bottom:12px;color:#444}
+    .page .body{white-space:pre-wrap}
+  }
+</style>
+</head>
+<body>
+<header><h1>🍑 독후감상문 모아보기 <span style="font-weight:400;font-size:15px">· 교사용</span></h1></header>
+<main>
+  <div class="card" id="login">
+    <b>교사 비밀번호</b>
+    <div class="bar" style="margin-top:8px">
+      <input type="password" id="pw" placeholder="비밀번호" onkeydown="if(event.key==='Enter')load()">
+      <button class="primary" onclick="load()">열기</button>
+    </div>
+    <p class="muted" id="msg"></p>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="bar">
+      <select id="fclass" onchange="render()"><option value="">전체 반</option></select>
+      <input id="fq" class="grow" placeholder="이름·책 제목으로 찾기" oninput="render()">
+      <button onclick="load()">🔄 새로고침</button>
+      <button onclick="printList()">🖨️ 보이는 글 인쇄</button>
+      <button onclick="csv()">⬇️ 엑셀(CSV)</button>
+    </div>
+    <p class="muted" id="summary"></p>
+    <table>
+      <thead><tr><th>반</th><th>번호</th><th>이름</th><th>책</th><th>글자 수</th><th>제출 시각</th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+  </div>
+</main>
+<div id="printArea"></div>
+
+<script>
+const FN = "https://wmyzawpnlaxdmewydzlb.supabase.co/functions/v1/worksheet-ai";
+let rows=[], open=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const len=s=>String(s||"").replace(/\s/g,"").length;
+try{ $("pw").value = sessionStorage.getItem("ws-pw")||""; }catch(e){}
+
+async function call(action, extra={}){
+  const res = await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,password:$("pw").value,...extra})});
+  const d = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(d.error||"오류가 났어요.");
+  return d;
+}
+
+async function load(){
+  $("msg").textContent="불러오는 중…";
+  try{
+    const d = await call("list");
+    rows = d.rows||[];
+    try{ sessionStorage.setItem("ws-pw",$("pw").value); }catch(e){}
+    $("login").style.display="none"; $("app").style.display="block";
+    const cur=$("fclass").value;
+    const classes=[...new Set(rows.map(r=>r.class_name))].sort((a,b)=>a.localeCompare(b,"ko",{numeric:true}));
+    $("fclass").innerHTML='<option value="">전체 반</option>'+classes.map(c=>`<option ${c===cur?"selected":""} value="${esc(c)}">${esc(c.replace("-","학년 "))}반</option>`).join("");
+    render();
+  }catch(e){ $("msg").textContent=e.message; }
+}
+
+function filtered(){
+  const c=$("fclass").value, q=$("fq").value.trim();
+  return rows.filter(r=>(!c||r.class_name===c)&&(!q||(r.student_name+r.book_title).includes(q)))
+    .sort((a,b)=>a.class_name.localeCompare(b.class_name,"ko",{numeric:true})||((+a.student_no||99)-(+b.student_no||99))||a.created_at.localeCompare(b.created_at));
+}
+
+function fmt(t){ const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
+
+function render(){
+  const list=filtered();
+  $("summary").textContent=`${list.length}편`;
+  $("list").innerHTML = list.map(r=>{
+    const w=r.worksheet||{};
+    const row=`<tr class="item" onclick="toggle('${r.id}')"><td>${esc(r.class_name)}</td><td>${esc(r.student_no)}</td><td><b>${esc(r.student_name)}</b></td><td>${esc(r.book_title)}</td><td>${len(r.essay)}자</td><td class="muted">${fmt(r.created_at)}</td></tr>`;
+    if(open!==r.id) return row;
+    return row+`<tr class="detail"><td colspan="6"><div class="two">
+      <div><div class="paper"><h3>${esc(r.essay_title)}</h3>${esc(r.essay)}</div></div>
+      <div><b>활동지에 쓴 내용</b><dl class="ws">
+        <dt>서지 사항</dt><dd>${esc(r.book_title)} / ${esc(r.author)} / ${esc(r.publisher)}</dd>
+        <dt>떠오르는 질문(생각)</dt><dd>${esc(w.question)}</dd>
+        <dt>등장인물</dt><dd>${esc(w.characters)}</dd>
+        <dt>배경</dt><dd>${esc(w.setting)}</dd>
+        <dt>기억에 남는 장면</dt><dd>${esc(w.scene)}</dd>
+        <dt>책 읽고 드는 생각</dt><dd>${esc(w.thought)}</dd>
+        <dt>별점</dt><dd>${r.stars?"★".repeat(r.stars)+"☆".repeat(5-r.stars):"-"} ${esc(w.star_reason)}</dd>
+      </dl>
+      <div class="bar" style="margin-top:12px"><button onclick="printOne('${r.id}')">🖨️ 이 글 인쇄</button><button class="del" onclick="del('${r.id}')">삭제</button></div>
+      </div></div></td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">아직 제출된 글이 없어요.</td></tr>`;
+}
+function toggle(id){ open = open===id?null:id; render(); }
+
+function pageHtml(r){ return `<div class="page"><h2>${esc(r.essay_title)}</h2><div class="by">${esc(r.class_name.replace("-","학년 "))}반 ${esc(r.student_no)}번 ${esc(r.student_name)}</div><div class="body">${esc(r.essay)}</div></div>`; }
+function printList(){ const l=filtered(); if(!l.length) return; $("printArea").innerHTML=l.map(pageHtml).join(""); window.print(); }
+function printOne(id){ $("printArea").innerHTML=pageHtml(rows.find(r=>r.id===id)); window.print(); }
+
+async function del(id){
+  const r=rows.find(x=>x.id===id);
+  if(!confirm(`${r.student_name} 학생의 글을 삭제할까요? 되돌릴 수 없어요.`)) return;
+  try{ await call("delete",{id}); rows=rows.filter(x=>x.id!==id); open=null; render(); }catch(e){ alert(e.message); }
+}
+
+function csv(){
+  const head=["반","번호","이름","도서명","지은이","출판사","별점","제목","본문","제출시각"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const body=filtered().map(r=>[r.class_name,r.student_no,r.student_name,r.book_title,r.author,r.publisher,r.stars,r.essay_title,r.essay,new Date(r.created_at).toLocaleString("ko-KR")].map(q).join(","));
+  const blob=new Blob(["﻿"+[head.join(","),...body].join("\n")],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="독후감상문.csv"; a.click();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복숭아숲 독후감상문 공방</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --peach:#f4a38a; --peach-d:#d9775b; --peach-l:#fde9e1; --leaf:#5b8c5a; --leaf-l:#e6f0e3;
+    --ink:#3a2f2a; --sub:#7a6a62; --line:#ecdcd3; --bg:#fff9f5; --warn:#c2410c; --warn-l:#fff1e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Pretendard,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.6}
+  header{background:linear-gradient(135deg,#fbc4b0,#f4a38a);color:#fff;padding:18px 20px 22px;text-align:center}
+  header h1{margin:0;font-size:24px;letter-spacing:-.5px}
+  header p{margin:4px 0 0;opacity:.95;font-size:15px}
+  .steps{display:flex;justify-content:center;gap:6px;margin:-14px auto 0;padding:0 12px;max-width:760px;flex-wrap:wrap}
+  .steps span{background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--sub);font-weight:600}
+  .steps span.on{border-color:var(--peach-d);color:var(--peach-d)}
+  .steps span.done{background:var(--leaf-l);border-color:var(--leaf);color:var(--leaf)}
+  main{max-width:760px;margin:18px auto 60px;padding:0 14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 2px 10px rgba(217,119,91,.06)}
+  h2{margin:0 0 6px;font-size:21px}
+  .hint{color:var(--sub);font-size:15px;margin:0 0 16px}
+  label{display:block;font-weight:700;margin:14px 0 6px;font-size:16px}
+  input[type=text],select,textarea{width:100%;font:inherit;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fffdfb;color:var(--ink)}
+  textarea{min-height:90px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--peach)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .btns{display:flex;gap:10px;justify-content:space-between;margin-top:22px;flex-wrap:wrap}
+  button{font:inherit;font-weight:700;border:none;border-radius:12px;padding:12px 20px;cursor:pointer}
+  .primary{background:var(--peach-d);color:#fff}
+  .primary:disabled{background:#e5c6bb;cursor:default}
+  .ghost{background:var(--peach-l);color:var(--peach-d)}
+  .green{background:var(--leaf);color:#fff}
+  .drop{border:3px dashed var(--peach);border-radius:16px;padding:28px 14px;text-align:center;background:var(--peach-l);cursor:pointer}
+  .drop b{display:block;font-size:19px;color:var(--peach-d)}
+  .drop img{max-width:100%;max-height:340px;border-radius:10px;margin-top:10px}
+  .tip{background:var(--leaf-l);border-radius:12px;padding:10px 14px;font-size:15px;margin:14px 0}
+  .warn{background:var(--warn-l);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:15px;margin:12px 0;font-weight:600}
+  .stars{display:flex;gap:4px;font-size:34px;cursor:pointer;user-select:none}
+  .stars span{color:#ddd}
+  .stars span.on{color:#f5b301}
+  .part{border:2px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
+  .part h3{margin:0 0 4px;font-size:18px;color:var(--peach-d)}
+  .part .what{font-size:14px;color:var(--sub);margin-bottom:8px}
+  .q{background:#fff6d9;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:15px}
+  .q::before{content:"💬 "}
+  .count{text-align:right;font-size:14px;color:var(--sub);margin-top:4px}
+  .fix{border-left:4px solid var(--peach);background:#fffaf7;border-radius:8px;padding:10px 12px;margin:10px 0}
+  .fix .o{background:#ffe1d6;padding:1px 4px;border-radius:4px}
+  .fix .s{background:var(--leaf-l);padding:1px 4px;border-radius:4px}
+  .fix small{display:block;color:var(--sub);margin-top:4px}
+  .fix.done{opacity:.45}
+  .praise{background:var(--leaf-l);border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:600}
+  .praise::before{content:"🌱 "}
+  .paper{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;white-space:pre-wrap;line-height:1.9}
+  .paper h3{text-align:center;margin:0 0 4px;white-space:normal}
+  .paper .by{text-align:right;color:var(--sub);margin-bottom:12px;white-space:normal}
+  .overlay{position:fixed;inset:0;background:rgba(58,47,42,.45);display:none;align-items:center;justify-content:center;z-index:9}
+  .overlay.show{display:flex}
+  .overlay div{background:#fff;border-radius:18px;padding:26px 30px;text-align:center;max-width:320px}
+  .spin{width:42px;height:42px;border:5px solid var(--peach-l);border-top-color:var(--peach-d);border-radius:50%;animation:s 1s linear infinite;margin:0 auto 12px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .hide{display:none}
+  .done-box{text-align:center;padding:30px 10px}
+  .done-box .big{font-size:56px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍑 복숭아숲 독후감상문 공방</h1>
+  <p>내가 쓴 독서활동지로 나만의 독후감상문을 완성해요</p>
+</header>
+<div class="steps" id="steps">
+  <span>① 나의 정보</span><span>② 활동지 옮기기</span><span>③ 처음·가운데·끝</span><span>④ 다듬기</span><span>⑤ 제출</span>
+</div>
+
+<main>
+  <!-- 1단계 -->
+  <section class="card" data-step="1">
+    <h2>① 나의 정보를 적어요</h2>
+    <p class="hint">이름은 여기에만 적어요. 활동지를 찍을 때는 이름 칸을 손으로 가려 주세요.</p>
+    <div class="row">
+      <div><label>학년</label><select id="grade"><option>3</option><option>4</option><option selected>5</option><option>6</option></select></div>
+      <div><label>반</label><select id="klass"></select></div>
+      <div><label>번호</label><input type="text" id="sno" inputmode="numeric" maxlength="3" placeholder="예: 7"></div>
+    </div>
+    <label>이름</label>
+    <input type="text" id="sname" maxlength="20" placeholder="이름을 적어요">
+    <div class="btns"><span></span><button class="primary" onclick="goStep1()">다음 ›</button></div>
+  </section>
+
+  <!-- 2단계 -->
+  <section class="card hide" data-step="2">
+    <h2>② 활동지를 옮겨요</h2>
+    <p class="hint">활동지 사진을 올리면 글자를 읽어 칸에 채워 줘요. 잘못 읽은 글자는 활동지를 보면서 직접 고쳐요.</p>
+    <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+      <b>📷 활동지 사진 올리기</b>
+      <span>여기를 눌러 사진을 찍거나 골라요</span>
+      <div id="preview"></div>
+    </div>
+    <input type="file" id="file" accept="image/*" capture="environment" class="hide">
+    <div class="tip">📌 활동지 한 장이 화면에 꽉 차게, 위에서 똑바로, 그림자 없이 찍어요. 사진 없이 직접 적어도 괜찮아요.</div>
+    <div id="qwarn" class="warn hide"></div>
+
+    <div class="row">
+      <div><label>도서명</label><input type="text" id="w_book_title"></div>
+    </div>
+    <div class="row">
+      <div><label>지은이</label><input type="text" id="w_author"></div>
+      <div><label>출판사</label><input type="text" id="w_publisher"></div>
+    </div>
+    <label>제목과 표지를 보고 떠오르는 질문(생각)</label><textarea id="w_question"></textarea>
+    <label>등장인물</label><textarea id="w_characters"></textarea>
+    <label>배경 (장소, 시대)</label><textarea id="w_setting"></textarea>
+    <label>기억에 남는 장면</label><textarea id="w_scene"></textarea>
+    <label>책 읽고 드는 생각</label><textarea id="w_thought"></textarea>
+    <label>별점</label>
+    <div class="stars" id="stars"></div>
+    <label>별점을 준 까닭 (적었다면)</label><textarea id="w_star_reason" style="min-height:60px"></textarea>
+
+    <div class="btns"><button class="ghost" onclick="show(1)">‹ 이전</button><button class="primary" onclick="goStep2()">다음 ›</button></div>
+  </section>
+
+  <!-- 3단계 -->
+  <section class="card hide" data-step="3">
+    <h2>③ 처음·가운데·끝으로 엮어요</h2>
+    <p class="hint">내가 쓴 내용을 세 부분으로 나눠 놓았어요. 💬 질문에 대한 내 생각을 덧붙여서 글을 더 풍성하게 만들어요.</p>
+    <div class="part"><h3>처음</h3><div class="what">책을 읽기 전, 제목과 표지를 보고 든 생각</div><div id="q_beginning"></div><textarea id="p_beginning" style="min-height:110px"></textarea></div>
+    <div class="part"><h3>가운데</h3><div class="what">배경, 등장인물, 기억에 남는 장면</div><div id="q_middle"></div><textarea id="p_middle" style="min-height:160px"></textarea></div>
+    <div class="part"><h3>끝</h3><div class="what">책을 읽고 든 생각, 별점과 그 까닭</div><div id="q_end"></div><textarea id="p_end" style="min-height:110px"></textarea></div>
+    <div class="count" id="count3"></div>
+    <div class="btns"><button class="ghost" onclick="show(2)">‹ 이전</button><button class="primary" onclick="goStep3()">다음 ›</button></div>
+  </section>
+
+  <!-- 4단계 -->
+  <section class="card hide" data-step="4">
+    <h2>④ 다듬어요</h2>
+    <p class="hint">제목을 붙이고, 글 전체를 소리 내어 읽어 보며 고쳐요. '살펴보기'를 누르면 고치면 좋을 곳을 알려 줘요. 고치는 건 내가 직접 해요!</p>
+    <label>제목</label><input type="text" id="etitle">
+    <label>본문</label><textarea id="ebody" style="min-height:320px;line-height:1.8"></textarea>
+    <div class="count" id="count4"></div>
+    <button class="green" onclick="check()" style="margin-top:10px">🔍 맞춤법·문장 살펴보기</button>
+    <div id="checkres"></div>
+    <div class="btns"><button class="ghost" onclick="show(3)">‹ 이전</button><button class="primary" onclick="goStep4()">다음 ›</button></div>
+  </section>
+
+  <!-- 5단계 -->
+  <section class="card hide" data-step="5">
+    <h2>⑤ 마지막으로 읽어 보고 제출해요</h2>
+    <p class="hint">제출하면 선생님께 글이 전달돼요.</p>
+    <div class="paper" id="paper"></div>
+    <div class="btns"><button class="ghost" onclick="show(4)">‹ 고치러 가기</button><button class="primary" onclick="submitEssay()">📮 제출하기</button></div>
+  </section>
+
+  <section class="card hide" data-step="6">
+    <div class="done-box">
+      <div class="big">🎉</div>
+      <h2>제출했어요!</h2>
+      <p class="hint">멋진 독후감상문을 완성했어요. 수고했어요.</p>
+      <button class="primary" onclick="resetAll()">새 글 쓰기</button>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="ov"><div><div class="spin"></div><b id="ovmsg">잠시만 기다려요…</b><p class="hint" id="ovsub" style="margin:6px 0 0"></p></div></div>
+
+<script>
+const FN = "https://wmyzawpnlaxdmewydzlb.supabase.co/functions/v1/worksheet-ai";
+const FIELDS = ["book_title","author","publisher","question","characters","setting","scene","thought","star_reason"];
+let stars = 0, step = 1;
+const $ = id => document.getElementById(id);
+
+// 반 선택지
+for (let i=1;i<=10;i++){ const o=document.createElement("option"); o.textContent=i; $("klass").appendChild(o); }
+
+// 별점
+function drawStars(){
+  $("stars").innerHTML = [1,2,3,4,5].map(n=>`<span class="${n<=stars?'on':''}" onclick="setStars(${n})">★</span>`).join("");
+}
+function setStars(n){ stars = (stars===n?0:n); drawStars(); save(); }
+drawStars();
+
+// 화면 전환
+function show(n){
+  step = n;
+  document.querySelectorAll("section[data-step]").forEach(s=>s.classList.toggle("hide", +s.dataset.step!==n));
+  [...$("steps").children].forEach((el,i)=>{ el.className = i+1<n ? "done" : (i+1===n ? "on" : ""); });
+  window.scrollTo({top:0,behavior:"smooth"});
+  save();
+}
+
+function busy(msg, sub=""){ $("ovmsg").textContent=msg; $("ovsub").textContent=sub; $("ov").classList.add("show"); }
+function idle(){ $("ov").classList.remove("show"); }
+
+// 서버 호출 (사람이 많으면 기다렸다 다시 시도)
+async function api(action, payload, label){
+  const waits=[6,12,20,30];
+  for (let i=0;;i++){
+    let res;
+    try{
+      res = await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
+    }catch(e){ throw new Error("인터넷 연결을 확인해 주세요."); }
+    if (res.status===429 && i<waits.length){
+      for (let s=waits[i]; s>0; s--){ busy(label, `친구들이 많이 쓰고 있어요. ${s}초 뒤에 다시 시도해요…`); await new Promise(r=>setTimeout(r,1000)); }
+      busy(label); continue;
+    }
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(res.status===429 ? "지금은 사용하는 친구가 너무 많아요. 1분 뒤에 다시 눌러 주세요." : (data.error||"문제가 생겼어요."));
+    return data;
+  }
+}
+
+// 사진 줄이기
+function shrink(file){
+  return new Promise((ok,fail)=>{
+    const img=new Image(); const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const max=1800, r=Math.min(1, max/Math.max(img.width,img.height));
+      const c=document.createElement("canvas"); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg",0.85));
+    };
+    img.onerror=()=>fail(new Error("사진을 열 수 없어요."));
+    img.src=url;
+  });
+}
+
+$("file").addEventListener("change", async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  e.target.value="";
+  try{
+    busy("사진을 준비하고 있어요…");
+    const dataUrl = await shrink(f);
+    $("preview").innerHTML = `<img src="${dataUrl}" alt="활동지 사진">`;
+    busy("활동지 글자를 읽고 있어요…","10~20초쯤 걸려요");
+    const r = await api("ocr",{image:dataUrl.split(",")[1],mime:"image/jpeg"},"활동지 글자를 읽고 있어요…");
+    idle();
+    if (r.not_worksheet){ alert("독서활동지 사진이 아닌 것 같아요. 다시 찍어 볼까요?"); return; }
+    const filled = FIELDS.some(k=>$("w_"+k).value.trim());
+    if (filled && !confirm("이미 적은 내용이 있어요. 사진에서 읽은 내용으로 바꿀까요?")) return;
+    FIELDS.forEach(k=>{ $("w_"+k).value = (r[k]||"").replace(/\\n/g,"\n"); });
+    if (typeof r.stars==="number"){ stars=Math.max(0,Math.min(5,r.stars)); drawStars(); }
+    checkQ(); save();
+  }catch(err){ idle(); alert(err.message); }
+});
+
+function worksheet(){ const w={}; FIELDS.forEach(k=>w[k]=$("w_"+k).value.trim()); w.stars=stars||null; return w; }
+function countQ(text){ return (text.match(/\[\?\]/g)||[]).length; }
+function checkQ(){
+  const n = FIELDS.reduce((a,k)=>a+countQ($("w_"+k).value),0);
+  $("qwarn").classList.toggle("hide", n===0);
+  $("qwarn").textContent = `🔎 잘 안 보이는 글자에 [?] 표시가 ${n}곳 있어요. 활동지를 보고 바르게 고친 뒤 [?]를 지워 주세요.`;
+  return n;
+}
+FIELDS.forEach(k=>$("w_"+k).addEventListener("input",()=>{checkQ();save();}));
+
+// 단계 이동
+function goStep1(){
+  if(!$("sname").value.trim()){ alert("이름을 적어 주세요."); return; }
+  show(2);
+}
+
+let arranged = false;
+async function goStep2(){
+  const w = worksheet();
+  const need = ["book_title","question","scene","thought"].filter(k=>!w[k]);
+  if (need.length){ alert("도서명, 떠오르는 질문, 기억에 남는 장면, 책 읽고 드는 생각은 꼭 채워 주세요."); return; }
+  if (checkQ()>0 && !confirm("아직 [?] 표시가 남아 있어요. 그래도 다음으로 갈까요?")) return;
+  const sig = JSON.stringify(w);
+  if (arranged && localSig===sig){ show(3); return; }
+  if (arranged && !confirm("활동지 내용이 바뀌었어요. 처음·가운데·끝을 새로 만들까요? ('취소'를 누르면 지금 쓴 글을 그대로 둬요)")){ show(3); return; }
+  try{
+    busy("처음·가운데·끝으로 나누고 있어요…");
+    const r = await api("arrange",{worksheet:w},"처음·가운데·끝으로 나누고 있어요…");
+    idle();
+    for (const p of ["beginning","middle","end"]){
+      $("p_"+p).value = r[p]?.draft || "";
+      qs[p] = (r[p]?.questions||[]).filter(Boolean);
+    }
+    drawQs(); arranged = true; localSig = sig; count3(); show(3);
+  }catch(err){ idle(); alert(err.message); }
+}
+let localSig = "", qs = {beginning:[],middle:[],end:[]};
+function drawQs(){ for (const p in qs) $("q_"+p).innerHTML = qs[p].map(q=>`<div class="q">${esc(q)}</div>`).join(""); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function len(s){ return s.replace(/\s/g,"").length; }
+function count3(){ const t=["beginning","middle","end"].map(p=>$("p_"+p).value).join(""); $("count3").textContent=`지금까지 ${len(t)}자 (띄어쓰기 빼고)`; }
+["beginning","middle","end"].forEach(p=>$("p_"+p).addEventListener("input",()=>{count3();save();}));
+
+function goStep3(){
+  const parts = ["beginning","middle","end"].map(p=>$("p_"+p).value.trim()).filter(Boolean);
+  if (!parts.length){ alert("글이 비어 있어요."); return; }
+  const joined = parts.join("\n\n");
+  if (!$("ebody").value.trim() || ($("ebody").dataset.from!==joined && confirm("③에서 쓴 글로 본문을 새로 채울까요? ('취소'를 누르면 ④에서 고친 글을 그대로 둬요)"))){
+    $("ebody").value = joined; $("ebody").dataset.from = joined;
+  }
+  if (!$("etitle").value.trim()) $("etitle").value = `『${$("w_book_title").value.trim()}』을 읽고`;
+  count4(); show(4);
+}
+function count4(){ $("count4").textContent = `${len($("ebody").value)}자 (띄어쓰기 빼고)`; }
+$("ebody").addEventListener("input",()=>{count4();markFixes();save();});
+$("etitle").addEventListener("input",save);
+
+let fixes=[];
+async function check(){
+  const text=$("ebody").value.trim(); if(!text){alert("본문이 비어 있어요.");return;}
+  try{
+    busy("글을 꼼꼼히 읽고 있어요…");
+    const r = await api("check",{title:$("etitle").value,text},"글을 꼼꼼히 읽고 있어요…");
+    idle();
+    fixes = (r.items||[]).filter(x=>x.original);
+    $("checkres").innerHTML =
+      (r.praise?`<div class="praise">${esc(r.praise)}</div>`:"") +
+      (fixes.length ? `<p class="hint" style="margin:10px 0 0">아래를 보고 본문에서 직접 고쳐요. 고치면 흐리게 바뀌어요.</p>` + fixes.map((f,i)=>
+        `<div class="fix" id="fx${i}"><span class="o">${esc(f.original)}</span> → <span class="s">${esc(f.suggestion)}</span><small>${esc(f.reason||"")}</small></div>`).join("")
+      : `<div class="praise">고칠 곳을 찾지 못했어요. 한 번 더 소리 내어 읽어 보세요!</div>`);
+    markFixes();
+  }catch(err){ idle(); alert(err.message); }
+}
+function markFixes(){ const t=$("ebody").value; fixes.forEach((f,i)=>{ const el=$("fx"+i); if(el) el.classList.toggle("done", !t.includes(f.original)); }); }
+
+function goStep4(){
+  if(!$("ebody").value.trim()){ alert("본문이 비어 있어요."); return; }
+  if(countQ($("ebody").value+$("etitle").value)>0){ alert("글에 [?] 표시가 남아 있어요. 고친 뒤에 제출해요."); return; }
+  const name=$("sname").value.trim();
+  $("paper").innerHTML = `<h3>${esc($("etitle").value.trim())}</h3><div class="by">${esc($("grade").value)}학년 ${esc($("klass").value)}반 ${esc(name)}</div>${esc($("ebody").value.trim())}`;
+  show(5);
+}
+
+async function submitEssay(){
+  if(!confirm("제출할까요? 제출한 뒤에는 고칠 수 없어요.")) return;
+  const w = worksheet();
+  try{
+    busy("선생님께 보내고 있어요…");
+    await api("submit",{
+      class_name:`${$("grade").value}-${$("klass").value}`, student_no:$("sno").value.trim(), student_name:$("sname").value.trim(),
+      book_title:w.book_title, author:w.author, publisher:w.publisher, worksheet:w,
+      essay_title:$("etitle").value.trim(), essay:$("ebody").value.trim(), stars:stars||null
+    },"선생님께 보내고 있어요…");
+    idle(); try{localStorage.removeItem(KEY);}catch(e){}
+    show(6);
+  }catch(err){ idle(); alert(err.message); }
+}
+
+function resetAll(){
+  if (step!==6 && !confirm("지금까지 쓴 내용을 지우고 새로 시작할까요?")) return;
+  try{localStorage.removeItem(KEY);}catch(e){}
+  location.reload();
+}
+
+// 임시 저장 (새로고침해도 이어 쓰기)
+const KEY="peach-worksheet-essay-v1";
+function save(){
+  try{
+    const d={step,stars,arranged,localSig,qs,grade:$("grade").value,klass:$("klass").value,sno:$("sno").value,sname:$("sname").value,
+      etitle:$("etitle").value,ebody:$("ebody").value,from:$("ebody").dataset.from||""};
+    FIELDS.forEach(k=>d["w_"+k]=$("w_"+k).value);
+    ["beginning","middle","end"].forEach(p=>d["p_"+p]=$("p_"+p).value);
+    localStorage.setItem(KEY,JSON.stringify(d));
+  }catch(e){}
+}
+["grade","klass","sno","sname"].forEach(id=>$(id).addEventListener("input",save));
+(function load(){
+  let d; try{ d=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){}
+  if(!d) return;
+  ["grade","klass","sno","sname","etitle","ebody"].forEach(id=>{ if(d[id]!=null) $(id).value=d[id]; });
+  $("ebody").dataset.from=d.from||"";
+  FIELDS.forEach(k=>{ if(d["w_"+k]!=null) $("w_"+k).value=d["w_"+k]; });
+  ["beginning","middle","end"].forEach(p=>{ if(d["p_"+p]!=null) $("p_"+p).value=d["p_"+p]; });
+  stars=d.stars||0; arranged=!!d.arranged; localSig=d.localSig||""; qs=d.qs||qs;
+  drawStars(); drawQs(); checkQ(); count3(); count4();
+  if(d.step && d.step>1 && d.step<6){ show(d.step===5?4:d.step); }
+})();
+</script>
+</body>
+</html>
