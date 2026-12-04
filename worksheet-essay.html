@@ -201,9 +201,17 @@ async function api(action, payload, label){
   const waits=[6,12,20,30];
   for (let i=0;;i++){
     let res;
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), 140000);
     try{
-      res = await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
-    }catch(e){ throw new Error("인터넷 연결을 확인해 주세요."); }
+      res = await fetch(FN,{method:"POST",signal:ctrl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
+    }catch(e){
+      clearTimeout(timer);
+      if (e.name==="AbortError") throw new Error("AI가 너무 오래 걸려요. 잠시 뒤에 다시 눌러 주세요.");
+      throw new Error("인터넷 연결을 확인해 주세요.");
+    }
+    clearTimeout(timer);
+    if (res.status===546 || res.status===504) throw new Error("AI가 너무 오래 걸려요. 잠시 뒤에 다시 눌러 주세요.");
     if (res.status===429 && i<waits.length){
       for (let s=waits[i]; s>0; s--){ busy(label, `친구들이 많이 쓰고 있어요. ${s}초 뒤에 다시 시도해요…`); await new Promise(r=>setTimeout(r,1000)); }
       busy(label); continue;
