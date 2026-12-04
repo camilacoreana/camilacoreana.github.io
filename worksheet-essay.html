@@ -65,6 +65,13 @@
   .spin{width:42px;height:42px;border:5px solid var(--peach-l);border-top-color:var(--peach-d);border-radius:50%;animation:s 1s linear infinite;margin:0 auto 12px}
   @keyframes s{to{transform:rotate(360deg)}}
   .hide{display:none}
+  .g-item{border:2px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+  .g-head{padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .g-head:hover{background:#fffaf7}
+  .g-head b{display:block}
+  .g-head small{color:var(--sub)}
+  .g-stars{color:#f5b301;white-space:nowrap}
+  .g-body{padding:4px 18px 18px;white-space:pre-wrap;line-height:1.9;border-top:1px dashed var(--line)}
   .done-box{text-align:center;padding:30px 10px}
   .done-box .big{font-size:56px}
 </style>
@@ -161,8 +168,24 @@
       <div class="big">🎉</div>
       <h2>제출했어요!</h2>
       <p class="hint">멋진 독후감상문을 완성했어요. 수고했어요.</p>
-      <button class="primary" onclick="resetAll()">새 글 쓰기</button>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="ghost" onclick="openGallery()">📚 친구들 독후감상문 보러 가기</button>
+        <button class="primary" onclick="resetAll()">✏️ 새 글 쓰기</button>
+      </div>
     </div>
+  </section>
+
+  <section class="card hide" data-step="7">
+    <h2>📚 친구들 독후감상문</h2>
+    <p class="hint">우리 반 친구들이 쓴 글이에요. 제목을 누르면 글을 읽을 수 있어요.</p>
+    <div class="row" style="align-items:flex-end">
+      <div><label>학년</label><select id="g_grade"><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      <div><label>반</label><select id="g_klass"></select></div>
+      <div style="flex:0"><button class="ghost" onclick="loadGallery()">🔄</button></div>
+    </div>
+    <p class="hint" id="g_sum" style="margin-top:14px"></p>
+    <div id="g_list"></div>
+    <div class="btns"><button class="ghost" onclick="show(6)">‹ 돌아가기</button><button class="primary" onclick="resetAll()">✏️ 새 글 쓰기</button></div>
   </section>
 </main>
 
@@ -190,7 +213,7 @@ function show(n){
   document.querySelectorAll("section[data-step]").forEach(s=>s.classList.toggle("hide", +s.dataset.step!==n));
   [...$("steps").children].forEach((el,i)=>{ el.className = i+1<n ? "done" : (i+1===n ? "on" : ""); });
   window.scrollTo({top:0,behavior:"smooth"});
-  save();
+  if (n<6) save();
 }
 
 function busy(msg, sub=""){ $("ovmsg").textContent=msg; $("ovsub").textContent=sub; $("ov").classList.add("show"); }
@@ -355,8 +378,30 @@ async function submitEssay(){
   }catch(err){ idle(); alert(err.message); }
 }
 
+// 친구들 글 보기
+for (let i=1;i<=10;i++){ const o=document.createElement("option"); o.textContent=i; $("g_klass").appendChild(o); }
+$("g_grade").addEventListener("change",loadGallery); $("g_klass").addEventListener("change",loadGallery);
+function openGallery(){
+  $("g_grade").value=$("grade").value; $("g_klass").value=$("klass").value;
+  step=7;
+  document.querySelectorAll("section[data-step]").forEach(s=>s.classList.toggle("hide", +s.dataset.step!==7));
+  window.scrollTo({top:0,behavior:"smooth"});
+  loadGallery();
+}
+let gRows=[];
+async function loadGallery(){
+  $("g_sum").textContent="불러오는 중…"; $("g_list").innerHTML="";
+  try{
+    const r = await api("gallery",{class_name:`${$("g_grade").value}-${$("g_klass").value}`},"불러오는 중…");
+    gRows = r.rows||[];
+    $("g_sum").textContent = gRows.length ? `${gRows.length}편이 있어요.` : "아직 이 반에 올라온 글이 없어요.";
+    $("g_list").innerHTML = gRows.map((x,i)=>`<div class="g-item"><div class="g-head" onclick="toggleG(${i})"><div><b>${esc(x.essay_title||"(제목 없음)")}</b><small>${esc(x.student_name)} · 『${esc(x.book_title||"")}』</small></div><span class="g-stars">${x.stars?"★".repeat(x.stars):""}</span></div><div class="g-body hide" id="g${i}">${esc(x.essay)}</div></div>`).join("");
+  }catch(err){ $("g_sum").textContent=err.message; }
+}
+function toggleG(i){ $("g"+i).classList.toggle("hide"); }
+
 function resetAll(){
-  if (step!==6 && !confirm("지금까지 쓴 내용을 지우고 새로 시작할까요?")) return;
+  if (step<6 && !confirm("지금까지 쓴 내용을 지우고 새로 시작할까요?")) return;
   try{localStorage.removeItem(KEY);}catch(e){}
   location.reload();
 }

@@ -66,6 +66,7 @@
       <button onclick="csv()">⬇️ 엑셀(CSV)</button>
     </div>
     <p class="muted" id="summary"></p>
+    <p class="muted">학생들은 제출 후 '친구들 독후감상문'에서 같은 반 글을 볼 수 있어요(이름 가운데 글자는 ○로 가려짐). 보여 주고 싶지 않은 글은 이름을 눌러 '숨기기'를 하세요.</p>
     <table>
       <thead><tr><th>반</th><th>번호</th><th>이름</th><th>책</th><th>글자 수</th><th>제출 시각</th></tr></thead>
       <tbody id="list"></tbody>
@@ -116,7 +117,7 @@ function render(){
   $("summary").textContent=`${list.length}편`;
   $("list").innerHTML = list.map(r=>{
     const w=r.worksheet||{};
-    const row=`<tr class="item" onclick="toggle('${r.id}')"><td>${esc(r.class_name)}</td><td>${esc(r.student_no)}</td><td><b>${esc(r.student_name)}</b></td><td>${esc(r.book_title)}</td><td>${len(r.essay)}자</td><td class="muted">${fmt(r.created_at)}</td></tr>`;
+    const row=`<tr class="item" onclick="toggle('${r.id}')"><td>${esc(r.class_name)}</td><td>${esc(r.student_no)}</td><td><b>${esc(r.student_name)}</b>${r.hidden?' <span class="muted">🙈숨김</span>':''}</td><td>${esc(r.book_title)}</td><td>${len(r.essay)}자</td><td class="muted">${fmt(r.created_at)}</td></tr>`;
     if(open!==r.id) return row;
     return row+`<tr class="detail"><td colspan="6"><div class="two">
       <div><div class="paper"><h3>${esc(r.essay_title)}</h3>${esc(r.essay)}</div></div>
@@ -129,7 +130,7 @@ function render(){
         <dt>책 읽고 드는 생각</dt><dd>${esc(w.thought)}</dd>
         <dt>별점</dt><dd>${r.stars?"★".repeat(r.stars)+"☆".repeat(5-r.stars):"-"} ${esc(w.star_reason)}</dd>
       </dl>
-      <div class="bar" style="margin-top:12px"><button onclick="printOne('${r.id}')">🖨️ 이 글 인쇄</button><button class="del" onclick="del('${r.id}')">삭제</button></div>
+      <div class="bar" style="margin-top:12px"><button onclick="printOne('${r.id}')">🖨️ 이 글 인쇄</button><button onclick="hideToggle('${r.id}')">${r.hidden?'👀 친구들에게 다시 보이기':'🙈 친구들에게 숨기기'}</button><button class="del" onclick="del('${r.id}')">삭제</button></div>
       </div></div></td></tr>`;
   }).join("") || `<tr><td colspan="6" class="muted">아직 제출된 글이 없어요.</td></tr>`;
 }
@@ -138,6 +139,11 @@ function toggle(id){ open = open===id?null:id; render(); }
 function pageHtml(r){ return `<div class="page"><h2>${esc(r.essay_title)}</h2><div class="by">${esc(r.class_name.replace("-","학년 "))}반 ${esc(r.student_no)}번 ${esc(r.student_name)}</div><div class="body">${esc(r.essay)}</div></div>`; }
 function printList(){ const l=filtered(); if(!l.length) return; $("printArea").innerHTML=l.map(pageHtml).join(""); window.print(); }
 function printOne(id){ $("printArea").innerHTML=pageHtml(rows.find(r=>r.id===id)); window.print(); }
+
+async function hideToggle(id){
+  const r=rows.find(x=>x.id===id);
+  try{ await call("hide",{id,hidden:!r.hidden}); r.hidden=!r.hidden; render(); }catch(e){ alert(e.message); }
+}
 
 async function del(id){
   const r=rows.find(x=>x.id===id);
