@@ -1,6 +1,7 @@
 // 복숭아숲 글쓰기 공방 — 서버 기능 (writer-api)
 // 필요한 비밀값(Edge Function Secrets):
-//   ANTHROPIC_API_KEY : Claude API 키 (필수, AI 기능)
+//   GEMINI_API_KEY    : 구글 Gemini API 키 (사진 글자 인식에 사용, 있으면 우선 사용)
+//   ANTHROPIC_API_KEY : Claude API 키 (선택, AI 기능)
 //   TEACHER_PIN       : 선생님 화면 비밀번호 (필수, 6자 이상 권장)
 //   DAILY_AI_LIMIT    : 하루 AI 사용 횟수 한도 (선택, 기본 800)
 //   AI_MODEL          : 사용할 모델 (선택, 기본 claude-sonnet-5-5)
@@ -66,6 +67,41 @@ async function claude(content: unknown[], maxTokens = 4096): Promise<string> {
   const j = await r.json();
   return (j.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
 }
+type GM = { name: string; thinking?: boolean };
+function geminiModels(): GM[] {
+  const o = Deno.env.get("GEMINI_MODEL");
+  return [...(o ? [{ name: o }] : []), { name: "gemini-2.5-flash", thinking: false }, { name: "gemini-2.5-flash-lite" }, { name: "gemini-flash-lite-latest" }, { name: "gemini-flash-latest" }];
+}
+async function gemini(parts: unknown[]): Promise<string> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) throw new HttpErr(503, "no_ai", "AI 키가 아직 설정되지 않았어요.");
+  const { data: ok, error } = await sb.rpc("bump_writing_ai_usage", { p_limit: DAILY_LIMIT });
+  if (error) throw new HttpErr(500, "server", "사용량 확인 실패");
+  if (!ok) throw new HttpErr(429, "daily_limit", "오늘 AI 사용 횟수를 다 썼어요.");
+  const start = Date.now(); let busy = false;
+  for (const m of geminiModels()) {
+    const left = 110_000 - (Date.now() - start);
+    if (left < 5000) break;
+    const gen: Record<string, unknown> = { responseMimeType: "application/json", temperature: 0.1 };
+    if (m.thinking === false) gen.thinkingConfig = { thinkingBudget: 0 };
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), Math.min(50_000, left));
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m.name}:generateContent`, {
+        method: "POST", signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: gen }),
+      });
+      clearTimeout(timer);
+      if (r.ok) {
+        const j = await r.json();
+        return (j?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text ?? "").join("");
+      }
+      console.error("gemini", m.name, r.status, (await r.text()).slice(0, 300));
+      if (r.status === 429 || r.status >= 500) busy = true;
+    } catch (_e) { clearTimeout(timer); busy = true; console.error("gemini timeout", m.name); }
+  }
+  throw busy ? new HttpErr(429, "rate_limited", "AI가 바빠요.") : new HttpErr(502, "ai_failed", "AI 응답 실패");
+}
 function parseJSON(t: string) {
   let s = String(t || "").trim();
   const m = s.match(/```(?:json)?\s*([\s\S]*?)```/); if (m) s = m[1];
@@ -78,12 +114,12 @@ async function doOcr(p: Record<string, unknown>) {
   const imgs = Array.isArray(p.images) ? p.images.slice(0, 4) : [];
   if (!imgs.length) throw new HttpErr(400, "bad", "사진이 없어요.");
   const g = gOf(p.genre); const about = str(p.about, 200);
-  const blocks: unknown[] = imgs.map((d) => {
+  const datas = imgs.map((d) => {
     const s = String(d);
     if (s.length > 2_500_000) throw new HttpErr(413, "too_big", "사진이 너무 커요.");
-    return { type: "image", source: { type: "base64", media_type: "image/jpeg", data: s } };
+    return s;
   });
-  blocks.push({ type: "text", text: `너는 초등학생이 종이에 손으로 쓴 ${g.label} 원고를 글자로 옮겨 적는 도우미야.
+  const prompt = `너는 초등학생이 종이에 손으로 쓴 ${g.label} 원고를 글자로 옮겨 적는 도우미야.
 첨부한 사진 ${imgs.length}장(여러 장이면 1쪽부터 순서대로 이어지는 글)의 손글씨를 옮겨 적어.
 글 종류: ${g.label}${about ? "\n참고: " + about : ""}
 
@@ -95,8 +131,10 @@ async function doOcr(p: Record<string, unknown>) {
 5. 학년·반·이름 같은 머리글은 빼고 본문만 적어. (편지의 받는 사람, 끝인사, 날짜, 쓴 사람은 본문이니 그대로 적어.)
 
 JSON 하나만 출력해: {"readable": true 또는 false, "text": "옮긴 글", "note": "사진에 대한 짧은 안내(문제가 없으면 빈 문자열)"}
-글을 읽을 수 없는 사진(너무 흐림, 글이 없음 등)이면 readable을 false로, note에 초등학생이 이해할 말로 이유를 적어.` });
-  const r = parseJSON(await claude(blocks, 6000));
+글을 읽을 수 없는 사진(너무 흐림, 글이 없음 등)이면 readable을 false로, note에 초등학생이 이해할 말로 이유를 적어.`;
+  const r = Deno.env.get("GEMINI_API_KEY")
+    ? parseJSON(await gemini([...datas.map((d) => ({ inline_data: { mime_type: "image/jpeg", data: d } })), { text: prompt }]))
+    : parseJSON(await claude([...datas.map((d) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } })), { type: "text", text: prompt }], 6000));
   return { readable: !!r.readable, text: str(r.text, 20000), note: str(r.note, 300) };
 }
 
