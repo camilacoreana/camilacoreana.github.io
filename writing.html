@@ -224,7 +224,7 @@ table.list tr.click:hover td{background:#FFFAF6}
       <p>종이에 먼저 쓰고, 맞춤법 검사기와 질문 카드로 다듬어요.</p>
     </div>
     <div class="flow">
-      <span>✏️ 종이에 초고 쓰기</span><i>→</i><span>⌨️ 앱에 옮겨 쓰기</span><i>→</i><span>🔤 맞춤법 고치기</span><i>→</i><span>🔍 스스로 점검하며 다듬기</span><i>→</i><span>🌟 완성하기</span>
+      <span>✏️ 종이에 초고 쓰기</span><i>→</i><span>📷 사진 찍어 옮기기</span><i>→</i><span>🔤 맞춤법 고치기</span><i>→</i><span>🔍 스스로 점검하며 다듬기</span><i>→</i><span>🌟 완성하기</span>
     </div>
     <div class="card home-card">
       <h3 style="margin:0 0 12px;font-size:22px">나는 누구일까요?</h3>
@@ -275,13 +275,14 @@ table.list tr.click:hover td{background:#FFFAF6}
     <!-- step 2 -->
     <div class="card panel hidden" data-step="2">
       <h2>2. 종이에 쓴 초고를 옮겨요</h2>
-      <p class="lead">종이를 옆에 두고, 쓴 글을 한 줄씩 옮겨 적어요. 옮기면서 내 글을 한 번 더 읽게 돼요.</p>
-      <div class="tabs hidden">
-        <button class="tab" data-tab="photo">📷 사진으로 올리기</button>
-        <button class="tab on" data-tab="type">⌨️ 직접 입력하기</button>
+      <p class="lead">원고 사진을 올리면 AI가 글자로 바꿔 줘요. 직접 타이핑해도 돼요.</p>
+      <p class="muted" style="margin:-8px 0 14px">🤖 사진 속 글자는 AI(구글 Gemini)가 읽어요. 이름이 보이지 않게 본문만 찍어 주세요.</p>
+      <div class="tabs">
+        <button class="tab on" data-tab="photo">📷 사진으로 올리기</button>
+        <button class="tab" data-tab="type">⌨️ 직접 입력하기</button>
       </div>
 
-      <div id="tabPhoto" class="hidden">
+      <div id="tabPhoto">
         <div id="photoPick">
           <div class="drop" id="drop">
             <div style="font-size:40px">📷</div>
@@ -302,7 +303,7 @@ table.list tr.click:hover td{background:#FFFAF6}
           <div class="note warn">
             <b>종이와 한 줄씩 비교해 보세요!</b><br>
             <span style="background:var(--sun);padding:0 4px;border-radius:4px">노란색</span> 은 AI가 잘 못 읽은 곳이에요. 종이를 보고 맞게 고치거나, 이미 맞으면 눌러서 확인해요.
-            노란색이 아닌 곳도 종이와 다르면 고쳐 주세요. <b>맞춤법은 다음 단계에서 고칠 거예요. 지금은 종이에 쓴 그대로!</b>
+            노란색이 아닌 곳도 종이와 다르면 고쳐 주세요.
           </div>
           <div class="legend"><span><i class="sw" style="background:var(--sun)"></i>확인이 필요한 곳</span><span><i class="sw" style="box-shadow:inset 0 -3px 0 #9CCB95"></i>확인한 곳</span><span id="unsureCount" class="jua" style="color:var(--peach-d)"></span></div>
           <div class="compare">
@@ -316,7 +317,7 @@ table.list tr.click:hover td{background:#FFFAF6}
         </div>
       </div>
 
-      <div id="tabType">
+      <div id="tabType" class="hidden">
         <div class="note" style="margin-bottom:10px">💡 문단이 바뀌는 곳은 엔터를 두 번 눌러요.</div>
         <textarea id="typeEditor" class="editor" rows="14" spellcheck="false"></textarea>
         <div class="counter" id="typeCount"></div>
@@ -521,7 +522,7 @@ function blobToB64(b){ return new Promise((res, rej) => { const fr = new FileRea
 function aboutFor(d){ return aboutLine(d); }
 
 /* ---------- state ---------- */
-const S = { me:null, id:null, d:null, step:1, photos:[], ocrDone:false, tab:"type", self:{} };
+const S = { me:null, id:null, d:null, step:1, photos:[], ocrDone:false, tab:"photo", self:{} };
 function blankDoc(){
   return { grade:S.me.grade, cls:S.me.cls, num:S.me.num, name:S.me.name,
     genre:"", book:{title:"",author:"",publisher:""}, topic:"", draftSource:"", draftRaw:"", spellText:"", spellFixes:[],
@@ -597,8 +598,7 @@ function fillFromDoc(){
   $("#typeEditor").value = d.draftSource === "typed" ? d.draftRaw : "";
   $("#thumbs").innerHTML = ""; $("#ocrResult").classList.add("hidden"); $("#photoPick").classList.remove("hidden"); $("#btnOcr").disabled = true;
   if (d.draftSource === "photo" && d.draftRaw) { renderOcr(d.draftRaw, true); $("#ocrResult").classList.remove("hidden"); $("#photoPick").classList.add("hidden"); S.ocrDone = true; $("#photoView").innerHTML = '<p class="muted">사진은 저장되지 않아요. 종이 원고를 옆에 두고 비교해 주세요.</p>'; }
-  $("#typeEditor").value = d.draftRaw || "";
-  setTab("type");
+  setTab(d.draftSource === "typed" ? "type" : "photo");
   $("#workEditor").value = d.workText || d.spellText || "";
   $("#finalEditor").value = d.finalText || d.workText || "";
   $("#fTitle").value = d.finalTitle || ""; $("#fRec").value = d.recommendTo || "";
@@ -950,7 +950,7 @@ function renderCoach(){
   $("#btnCoach").textContent = c.length ? "고친 글로 다시 점검하기" : "질문 카드 받기";
   $("#coachHistory").textContent = c.length ? `지금까지 ${c.length}번 점검했어요.` : "";
 }
-function updateAiButtons(){ $("#btnOcr").disabled = true; $("#btnCoach").disabled = false; $("#btnFinalSpell").classList.remove("hidden"); }
+function updateAiButtons(){ $("#btnOcr").disabled = !S.photos.length; $("#btnCoach").disabled = false; $("#btnFinalSpell").classList.remove("hidden"); }
 $("#btnCoach").addEventListener("click", () => {
   const text = $("#workEditor").value.trim();
   const msg = $("#coachMsg"); msg.classList.add("hidden");
