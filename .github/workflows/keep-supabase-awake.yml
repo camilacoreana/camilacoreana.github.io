@@ -1,5 +1,7 @@
 # Supabase 무료 플랜은 일주일 넘게 쓰지 않으면 프로젝트를 멈춰요.
-# 사흘마다 가벼운 요청을 보내 dolimlib 프로젝트가 멈추지 않게 해요.
+# 사흘마다 가벼운 요청을 보내 두 프로젝트가 멈추지 않게 해요.
+#   - dolimlib    : 갈래별 글쓰기(writing.html), 이달의 질문, 친구 추천 도서
+#   - review-2026 : 독후감상문 앱(worksheet-essay.html)
 name: Supabase 깨워 두기
 
 on:
@@ -20,5 +22,18 @@ jobs:
           echo "응답 코드: $code"; cat /tmp/out.json; echo
           if [ "$code" != "200" ]; then
             echo "::error::Supabase가 응답하지 않아요. 프로젝트가 멈췄는지 대시보드에서 확인해 주세요."
+            exit 1
+          fi
+
+      - name: 독후감상문 앱 서버에 확인 요청 보내기 (review-2026, 데이터베이스 조회 1번)
+        if: always()
+        run: |
+          code=$(curl -s -o /tmp/out2.json -w "%{http_code}" -X POST \
+            "https://wmyzawpnlaxdmewydzlb.supabase.co/functions/v1/worksheet-ai" \
+            -H "Content-Type: application/json" \
+            -d '{"action":"gallery","class_name":"keepalive"}')
+          echo "응답 코드: $code"; cat /tmp/out2.json; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::review-2026(독후감상문 앱)이 응답하지 않아요. 프로젝트가 멈췄는지 대시보드에서 확인해 주세요."
             exit 1
           fi
