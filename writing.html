@@ -424,6 +424,7 @@ table.list tr.click:hover td{background:#FFFAF6}
         <div class="note good" style="text-align:left">✏️ 완성한 글을 보며 원고지나 활동지에 깨끗하게 옮겨 써도 좋아요. 선생님이 완성본을 모아 인쇄해 주실 수도 있어요.</div>
         <div class="row" style="justify-content:center;margin-top:18px">
           <button class="btn ghost" data-go="5">완성본 다시 보기</button>
+          <button class="btn sky" id="btnDoneGallery">📚 친구들의 글 보러가기</button>
           <button class="btn" data-act="home">처음으로</button>
         </div>
       </div>
@@ -1088,6 +1089,7 @@ function updateCounts(){
 
 /* ---------- gallery (친구들의 글) ---------- */
 let tPin = "", tTimer = null, gDocs = [], tFull = new Map(), tSel = new Set(), tMode = false;
+$("#btnDoneGallery").addEventListener("click", () => { goHome(); $("#btnTeacher").click(); });
 $("#btnTeacher").addEventListener("click", () => {
   show("teacher"); setTMode(false); $("#tGate").classList.add("hidden");
   loadGallery(true);
