@@ -198,6 +198,7 @@ textarea.editor.sm{min-height:110px}
 .gcard .ex{margin:4px 0 0;font-size:15px;line-height:1.6;color:#5a4a42;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
 .gcard .stars{color:#F5B31B;font-size:15px}
 .gcard .gsel{position:absolute;top:12px;right:12px;width:22px;height:22px}
+.gcard .gdel{align-self:flex-end;margin-top:6px}
 .g-genre{align-self:flex-start;background:var(--peach-l);border-radius:999px;padding:1px 10px;font-size:14px}
 .tmode-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#FFF6EF;border:2px dashed var(--peach);border-radius:14px;padding:10px 14px;margin-bottom:12px}
 /* teacher */
@@ -448,6 +449,7 @@ table.list tr.click:hover td{background:#FFFAF6}
         <b>🔒 선생님 모드</b>
         <label class="muted"><input type="checkbox" id="tAll"> 보이는 글 모두 선택</label>
         <button class="btn small" id="btnPrint" disabled>선택한 글 인쇄하기</button>
+        <span id="bulkDel"><button class="btn danger small" id="btnDelSel" disabled>선택한 글 지우기</button></span>
         <span style="flex:1"></span>
         <button class="btn ghost small" id="btnTLogout">선생님 모드 끄기</button>
       </div>
@@ -1157,15 +1159,46 @@ function renderGallery(){
       ${aboutLine(d) ? `<div class="about">${esc(aboutLine(d))}</div>` : ""}
       <p class="ex">${esc((d.finalText || "").slice(0, 200))}</p>
       ${d.stars ? `<div class="stars">${starStr(d.stars)}</div>` : ""}
+      ${tMode ? `<button class="btn danger small gdel" data-del="${esc(d.id)}">🗑 지우기</button>` : ""}
     </article>`).join("")
     : `<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0">${gDocs.length ? "찾는 글이 없어요." : "아직 완성한 글이 없어요."}</p>`;
   $$("#gGrid [data-sel]").forEach(cb => { cb.addEventListener("click", e => e.stopPropagation()); cb.addEventListener("change", () => { cb.checked ? tSel.add(cb.dataset.sel) : tSel.delete(cb.dataset.sel); cb.closest(".gcard").classList.toggle("sel", cb.checked); updPrint(); }); });
+  $$("#gGrid [data-del]").forEach(bt => bt.addEventListener("click", e => { e.stopPropagation(); askDelete([bt.dataset.del]); }));
   $$("#gGrid .gcard").forEach(el => { el.addEventListener("click", () => openDetail(el.dataset.id)); el.addEventListener("keydown", e => { if (e.key === "Enter") openDetail(el.dataset.id); }); });
   $("#tAll").checked = tMode && rows.length > 0 && rows.every(d => tSel.has(d.id));
   updPrint();
 }
 $("#tAll").addEventListener("change", e => { filtered().forEach(d => e.target.checked ? tSel.add(d.id) : tSel.delete(d.id)); renderGallery(); });
-function updPrint(){ $("#btnPrint").disabled = !tSel.size; $("#btnPrint").textContent = tSel.size ? `선택한 ${tSel.size}편 인쇄하기` : "선택한 글 인쇄하기"; }
+function updPrint(){
+  $("#btnPrint").disabled = !tSel.size; $("#btnPrint").textContent = tSel.size ? `선택한 ${tSel.size}편 인쇄하기` : "선택한 글 인쇄하기";
+  const bd = $("#btnDelSel"); if (bd) { bd.disabled = !tSel.size; bd.textContent = tSel.size ? `선택한 ${tSel.size}편 지우기` : "선택한 글 지우기"; }
+}
+function askDelete(ids){
+  ids = ids.filter(id => gDocs.some(d => d.id === id)); if (!ids.length || !tMode) return;
+  const names = ids.map(id => { const d = gDocs.find(x => x.id === id); return `${d.name}「${d.finalTitle || "제목 없음"}」`; });
+  const root = $("#modalRoot");
+  root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-label="글 지우기" style="max-width:520px">
+    <h2 style="margin:0 0 8px">글을 지울까요?</h2>
+    <p style="margin:0 0 6px">${ids.length === 1 ? esc(names[0]) : `${esc(names.slice(0,3).join(", "))}${ids.length > 3 ? ` 외 ${ids.length - 3}편` : ""} (모두 ${ids.length}편)`}</p>
+    <p class="note warn" style="margin:10px 0">지운 글은 되돌릴 수 없어요. 학생 화면에서도 사라져요.</p>
+    <p id="delMsg" class="muted"></p>
+    <div class="row end" style="margin-top:14px"><button class="btn ghost small" data-x="no">아니요</button><button class="btn danger small" data-x="yes">지우기</button></div>
+  </div></div>`;
+  const close = () => root.innerHTML = "";
+  root.querySelector(".modal-bg").addEventListener("click", e => { if (e.target.classList.contains("modal-bg")) close(); });
+  root.querySelector('[data-x="no"]').onclick = close;
+  root.querySelector('[data-x="yes"]').onclick = async e => {
+    e.target.disabled = true; let ok = 0, fail = 0;
+    for (const id of ids) {
+      $("#delMsg").textContent = `지우는 중… (${ok + fail + 1}/${ids.length})`;
+      try { await api("t_delete", { pin:tPin, id }, 20000); ok++; tSel.delete(id); gDocs = gDocs.filter(x => x.id !== id); }
+      catch { fail++; }
+    }
+    renderGallery();
+    if (fail) { $("#delMsg").textContent = `${ok}편을 지웠고, ${fail}편은 지우지 못했어요.`; root.querySelector('[data-x="yes"]').remove(); root.querySelector('[data-x="no"]').textContent = "닫기"; }
+    else close();
+  };
+}
 const fullOf = d => tFull.get(d.id) || d;
 
 function openDetail(id){
@@ -1184,12 +1217,9 @@ function openDetail(id){
   root.querySelector('[data-x="close"]').onclick = close;
   if (!tMode) return;
   root.querySelector('[data-x="dl"]').onclick = () => makePrint([fullOf(d)]);
-  root.querySelector('[data-x="del"]').onclick = () => {
-    $("#delWrap").innerHTML = `<span class="confirm-inline">정말 지울까요? 되돌릴 수 없어요. <button class="btn danger small" data-x="yes">지우기</button><button class="btn ghost small" data-x="no">아니요</button></span>`;
-    $('#delWrap [data-x="no"]').onclick = () => openDetail(id);
-    $('#delWrap [data-x="yes"]').onclick = async () => { try { await api("t_delete", { pin:tPin, id }, 20000); tSel.delete(id); gDocs = gDocs.filter(x => x.id !== id); renderGallery(); close(); } catch { $("#delWrap").textContent = "지우지 못했어요."; } };
-  };
+  root.querySelector('[data-x="del"]').onclick = () => askDelete([id]);
 }
+$("#btnDelSel").onclick = () => askDelete([...tSel]);
 $("#btnPrint").addEventListener("click", () => makePrint(filtered().filter(d => tSel.has(d.id)).map(fullOf)));
 /* ---------- 원고지(400자) 인쇄 ---------- */
 const GK_COLS = 20, GK_ROWS = 20;
