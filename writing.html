@@ -199,6 +199,10 @@ textarea.editor.sm{min-height:110px}
 .gcard .stars{color:#F5B31B;font-size:15px}
 .gcard .gsel{position:absolute;top:12px;right:12px;width:22px;height:22px}
 .gcard .gdel{align-self:flex-end;margin-top:6px}
+.ghead{display:flex;gap:12px;align-items:flex-start}
+.ghead .gcov{flex:none;width:66px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;box-shadow:0 2px 6px rgba(59,47,42,.18);background:#F1ECE8}
+.ghead .gmain{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mcov{float:right;width:110px;margin:0 0 10px 14px;border-radius:8px;box-shadow:0 3px 10px rgba(59,47,42,.2)}
 .g-genre{align-self:flex-start;background:var(--peach-l);border-radius:999px;padding:1px 10px;font-size:14px}
 .tmode-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#FFF6EF;border:2px dashed var(--peach);border-radius:14px;padding:10px 14px;margin-bottom:12px}
 /* teacher */
@@ -463,6 +467,7 @@ table.list tr.click:hover td{background:#FFFAF6}
       <div id="tLoading" class="loading"><div class="spin"></div><div>친구들의 글을 불러오는 중…</div></div>
       <p id="tMsg" class="note warn hidden"></p>
       <div class="ggrid" id="gGrid"></div>
+      <p class="muted hidden" id="coverCredit" style="font-size:13px;text-align:right;margin:10px 0 0">책 표지 제공: 예스24</p>
       <p class="muted hidden" id="tPrintNote" style="margin-top:12px">💡 인쇄 미리보기 창이 새로 열려요. 위쪽에서 일반 양식과 원고지 양식 중 골라 인쇄하세요. 'PDF로 저장'을 고르면 파일로도 받을 수 있어요.</p>
     </div>
   </section>
@@ -1151,11 +1156,13 @@ function renderGallery(){
   const rows = filtered();
   const ids = new Set(gDocs.map(d => d.id)); [...tSel].forEach(id => { if (!ids.has(id)) tSel.delete(id); });
   $("#tCount").textContent = gDocs.length ? `완성한 글 ${rows.length}편` : "";
+  $("#coverCredit").classList.toggle("hidden", !rows.some(d => d.cover));
   $("#gGrid").innerHTML = rows.length ? rows.map(d => `<article class="gcard ${tMode && tSel.has(d.id) ? "sel" : ""}" data-id="${esc(d.id)}" tabindex="0">
       ${tMode ? `<input type="checkbox" class="gsel" data-sel="${esc(d.id)}" ${tSel.has(d.id)?"checked":""} aria-label="선택">` : ""}
+      <div class="ghead">${d.cover ? `<img class="gcov" src="${esc(d.cover)}" alt="『${esc(d.book && d.book.title)}』 표지" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<div class="gmain">
       <span class="g-genre">${gOf(d).ic} ${esc(gOf(d).label)}</span>
       <h3>${esc(d.finalTitle || "(제목 없음)")}</h3>
-      <div class="who">${esc(d.grade)}학년 ${esc(d.cls)}반 <b>${esc(d.name)}</b></div>
+      <div class="who">${esc(d.grade)}학년 ${esc(d.cls)}반 <b>${esc(d.name)}</b></div></div></div>
       ${aboutLine(d) ? `<div class="about">${esc(aboutLine(d))}</div>` : ""}
       <p class="ex">${esc((d.finalText || "").slice(0, 200))}</p>
       ${d.stars ? `<div class="stars">${starStr(d.stars)}</div>` : ""}
@@ -1207,6 +1214,7 @@ function openDetail(id){
   root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-label="글 읽기">
     <div class="row between"><div><span class="g-genre">${gOf(d).ic} ${esc(gOf(d).label)}</span><div class="muted" style="margin-top:6px">${esc(d.grade)}학년 ${esc(d.cls)}반 <b>${esc(d.name)}</b>${d.updatedAt ? " · " + fmtDate(d.updatedAt) : ""}</div>${aboutLine(d) ? `<div class="muted">${esc(aboutLine(d))}</div>` : ""}</div>
     <button class="btn ghost small" data-x="close">닫기</button></div>
+    ${d.cover ? `<img class="mcov" src="${esc(d.cover)}" alt="『${esc(d.book && d.book.title)}』 표지" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
     <h2 style="margin:14px 0 8px">${esc(d.finalTitle || "(제목 없음)")}</h2>
     <div class="txt">${esc(d.finalText || "")}</div>
     ${(d.stars || d.recommendTo) ? `<p>${d.stars ? `추천 별점: <span style="color:#F5B31B">${starStr(d.stars)}</span>` : ""}${d.recommendTo ? " · " + esc(d.recommendTo) + "에게 추천해요" : ""}</p>` : ""}
