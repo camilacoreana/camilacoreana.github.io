@@ -261,8 +261,25 @@ async function doTDelete(p: Record<string, unknown>) {
   return { ok: true };
 }
 
+/* ---------------- 친구들의 글 (공개 갤러리) ---------------- */
+async function doGallery() {
+  const { data, error } = await sb.from("writings").select("id,data,updated_at").eq("status", "submitted")
+    .order("updated_at", { ascending: false }).limit(500);
+  if (error) throw new HttpErr(500, "server", "불러오기 실패");
+  return { items: (data || []).map((r) => {
+    const d = (r.data || {}) as Record<string, unknown>;
+    const b = (d.book && typeof d.book === "object") ? d.book as Record<string, unknown> : null;
+    return {
+      id: r.id, grade: d.grade, cls: d.cls, name: d.name, genre: d.genre,
+      book: b ? { title: b.title, author: b.author, publisher: b.publisher } : null, topic: d.topic,
+      finalTitle: d.finalTitle, finalText: d.finalText, stars: d.stars, recommendTo: d.recommendTo,
+      updatedAt: d.updatedAt || Date.parse(String(r.updated_at)),
+    };
+  }) };
+}
+
 const ACTIONS: Record<string, (p: Record<string, unknown>) => Promise<unknown>> = {
-  ocr: doOcr, spell: doSpell, coach: doCoach, save: doSave, find: doFind,
+  ocr: doOcr, spell: doSpell, coach: doCoach, save: doSave, find: doFind, gallery: doGallery,
   t_check: async (p) => { await checkPin(p); return { ok: true }; }, t_list: doTList, t_delete: doTDelete,
 };
 

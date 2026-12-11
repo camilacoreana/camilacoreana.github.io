@@ -67,7 +67,7 @@ label.f{display:block;font-size:16px;color:var(--sub);margin-bottom:4px}
 .resume-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .resume-item{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
 .resume-item b{flex:1}
-.teacher-link{display:block;margin:30px auto 0;background:none;border:none;color:var(--sub);text-decoration:underline;font-size:15px}
+.gallery-link{display:block;margin:28px auto 0}
 
 /* stepper */
 .steps{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto;padding-bottom:4px}
@@ -187,6 +187,19 @@ textarea.editor.sm{min-height:110px}
 .spin{width:26px;height:26px;border:4px solid var(--peach-l);border-top-color:var(--peach);border-radius:50%;animation:sp 0.9s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 
+/* gallery */
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.gcard{position:relative;background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px 16px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .12s,border-color .12s}
+.gcard:hover{transform:translateY(-2px);border-color:var(--peach)}
+.gcard.sel{border-color:var(--peach);background:#FFF6EF}
+.gcard h3{margin:0;font-size:20px;line-height:1.35;word-break:keep-all}
+.gcard .who{font-size:15px;color:var(--sub)}
+.gcard .about{font-size:14px;color:var(--sub)}
+.gcard .ex{margin:4px 0 0;font-size:15px;line-height:1.6;color:#5a4a42;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.gcard .stars{color:#F5B31B;font-size:15px}
+.gcard .gsel{position:absolute;top:12px;right:12px;width:22px;height:22px}
+.g-genre{align-self:flex-start;background:var(--peach-l);border-radius:999px;padding:1px 10px;font-size:14px}
+.tmode-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#FFF6EF;border:2px dashed var(--peach);border-radius:14px;padding:10px 14px;margin-bottom:12px}
 /* teacher */
 .tbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
 .tbar>div{min-width:120px}
@@ -250,7 +263,7 @@ table.list tr.click:hover td{background:#FFFAF6}
       </div>
     </div>
     <p id="envNote" class="note warn hidden" style="max-width:620px;margin:16px auto 0"></p>
-    <button class="teacher-link" id="btnTeacher">선생님 화면</button>
+    <button class="btn sky gallery-link" id="btnTeacher">📚 친구들의 글 보러가기</button>
   </section>
 
   <!-- ===== STUDENT ===== -->
@@ -419,46 +432,35 @@ table.list tr.click:hover td{background:#FFFAF6}
 
   <!-- ===== TEACHER ===== -->
   <section id="teacher" class="hidden">
-    <div id="tGate" class="card home-card">
-      <h2 style="margin:0 0 8px">선생님 화면</h2>
-      <p class="muted" id="tGateLead" style="margin-top:0">비밀번호를 입력해 주세요.</p>
-      <input id="tPin" class="in" type="password" maxlength="60" placeholder="선생님 비밀번호" style="max-width:280px" autocomplete="current-password">
-      <p id="tGateMsg" class="note warn hidden" style="margin-top:10px"></p>
-      <p class="muted" style="font-size:13px">비밀번호는 Supabase의 Edge Function 비밀값(TEACHER_PIN)에서 정하고 바꿀 수 있어요.</p>
-      <div class="row between" style="margin-top:12px"><button class="btn ghost" data-act="home">처음으로</button><button class="btn" id="btnPin">들어가기</button></div>
+    <div class="row between" style="margin-bottom:12px">
+      <h2 style="margin:0;font-size:26px">📚 친구들의 글</h2>
+      <div class="row"><button class="btn ghost small" id="btnGRefresh">🔄 새로고침</button><button class="btn ghost small" id="btnTMode">🔒 선생님</button><button class="btn ghost small" data-act="home">처음으로</button></div>
     </div>
-
-    <div id="tMain" class="hidden">
-      <div class="row between" style="margin-bottom:12px">
-        <h2 style="margin:0;font-size:26px">학생 글 모아 보기</h2>
-        <div class="row"><button class="btn ghost small" id="btnPinChange">🔄 새로고침</button><button class="btn ghost small" id="btnTLogout">나가기</button></div>
+    <div id="tGate" class="card hidden" style="margin-bottom:14px">
+      <h3 style="margin:0 0 6px">선생님 확인</h3>
+      <p class="muted" style="margin-top:0">비밀번호를 넣으면 글을 인쇄하거나 지울 수 있어요.</p>
+      <div class="row"><input id="tPin" class="in" type="password" maxlength="60" placeholder="선생님 비밀번호" style="max-width:260px" autocomplete="current-password"><button class="btn small" id="btnPin">확인</button><button class="btn ghost small" id="btnPinCancel">취소</button></div>
+      <p id="tGateMsg" class="note warn hidden" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <div id="tTools" class="tmode-bar hidden">
+        <b>🔒 선생님 모드</b>
+        <label class="muted"><input type="checkbox" id="tAll"> 보이는 글 모두 선택</label>
+        <button class="btn small" id="btnPrint" disabled>선택한 글 인쇄하기</button>
+        <span style="flex:1"></span>
+        <button class="btn ghost small" id="btnTLogout">선생님 모드 끄기</button>
       </div>
-      <div class="card">
-        <div class="tbar">
-          <div><label class="f" for="tfGrade">학년</label><select id="tfGrade" class="in"><option value="">전체</option><option>4</option><option>5</option><option>6</option></select></div>
-          <div><label class="f" for="tfClass">반</label><select id="tfClass" class="in"><option value="">전체</option></select></div>
-          <div><label class="f" for="tfGenre">종류</label><select id="tfGenre" class="in"></select></div>
-          <div><label class="f" for="tfStatus">상태</label><select id="tfStatus" class="in">
-            <option value="">전체</option><option value="submitted">제출 완료</option><option value="progress">쓰는 중</option></select></div>
-          <div style="flex:1"><label class="f" for="tfSearch">이름·책·제목 검색</label><input id="tfSearch" class="in" placeholder="검색"></div>
-        </div>
-        <div class="row between" style="margin-bottom:10px">
-          <span class="muted" id="tCount"></span>
-          <div class="row">
-            <label class="muted"><input type="checkbox" id="tIncDraft"> 초고도 함께 넣기</label>
-            <button class="btn small" id="btnPrint" disabled>선택한 글 인쇄하기</button>
-          </div>
-        </div>
-        <div id="tLoading" class="loading"><div class="spin"></div><div>글을 불러오는 중…</div></div>
-        <p id="tMsg" class="note warn hidden"></p>
-        <div style="overflow-x:auto">
-          <table class="list" id="tTable">
-            <thead><tr><th><input type="checkbox" id="tAll" aria-label="모두 선택"></th><th>학년-반-번호</th><th>이름</th><th>종류</th><th>책·글감</th><th>글 제목</th><th>상태</th><th>마지막 저장</th></tr></thead>
-            <tbody id="tBody"></tbody>
-          </table>
-        </div>
-        <p class="muted" style="margin-top:10px">💡 인쇄 미리보기 창이 새로 열려요. 위쪽에서 일반 양식과 원고지 양식 중 골라 인쇄하세요. 'PDF로 저장'을 고르면 파일로도 받을 수 있어요.</p>
+      <div class="tbar">
+        <div><label class="f" for="tfGrade">학년</label><select id="tfGrade" class="in"><option value="">전체</option><option>4</option><option>5</option><option>6</option></select></div>
+        <div><label class="f" for="tfClass">반</label><select id="tfClass" class="in"><option value="">전체</option></select></div>
+        <div><label class="f" for="tfGenre">종류</label><select id="tfGenre" class="in"></select></div>
+        <div style="flex:1"><label class="f" for="tfSearch">이름·책·제목 찾기</label><input id="tfSearch" class="in" placeholder="찾기"></div>
       </div>
+      <p class="muted" id="tCount" style="margin:0 0 10px"></p>
+      <div id="tLoading" class="loading"><div class="spin"></div><div>친구들의 글을 불러오는 중…</div></div>
+      <p id="tMsg" class="note warn hidden"></p>
+      <div class="ggrid" id="gGrid"></div>
+      <p class="muted hidden" id="tPrintNote" style="margin-top:12px">💡 인쇄 미리보기 창이 새로 열려요. 위쪽에서 일반 양식과 원고지 양식 중 골라 인쇄하세요. 'PDF로 저장'을 고르면 파일로도 받을 수 있어요.</p>
     </div>
   </section>
 </div>
@@ -1084,109 +1086,109 @@ function updateCounts(){
   $("#finalCount").textContent = `${len($("#finalEditor").value)}자`;
 }
 
-/* ---------- teacher ---------- */
-let tPin = "", tTimer = null, tDocs = [], tSel = new Set();
+/* ---------- gallery (친구들의 글) ---------- */
+let tPin = "", tTimer = null, gDocs = [], tFull = new Map(), tSel = new Set(), tMode = false;
 $("#btnTeacher").addEventListener("click", () => {
-  show("teacher"); $("#tMain").classList.add("hidden"); $("#tGate").classList.remove("hidden"); $("#tPin").value = ""; $("#tGateMsg").classList.add("hidden");
-  let saved = ""; try { saved = sessionStorage.getItem("writing-tpin") || ""; } catch {}
-  if (saved) { tPin = saved; openTeacher(); return; }
-  setTimeout(() => $("#tPin").focus(), 50);
+  show("teacher"); setTMode(false); $("#tGate").classList.add("hidden");
+  loadGallery(true);
+  clearInterval(tTimer); tTimer = setInterval(() => { if (!document.hidden && !$("#modalRoot").innerHTML) loadGallery(false); }, 30000);
 });
+$("#btnGRefresh").addEventListener("click", () => loadGallery(true));
+$("#btnTMode").addEventListener("click", () => { $("#tGate").classList.remove("hidden"); $("#tPin").value = ""; $("#tGateMsg").classList.add("hidden"); setTimeout(() => $("#tPin").focus(), 50); });
+$("#btnPinCancel").addEventListener("click", () => $("#tGate").classList.add("hidden"));
 function gateMsg(t){ const m = $("#tGateMsg"); m.textContent = t; m.classList.remove("hidden"); }
 $("#tPin").addEventListener("keydown", e => { if (e.key === "Enter") $("#btnPin").click(); });
 $("#btnPin").addEventListener("click", async () => {
   const p = $("#tPin").value.trim();
   if (!p) { gateMsg("비밀번호를 적어 주세요."); return; }
   $("#btnPin").disabled = true;
-  try { await api("t_check", { pin:p }, 20000); tPin = p; try { sessionStorage.setItem("writing-tpin", p); } catch {} openTeacher(); }
+  try { await api("t_check", { pin:p }, 20000); tPin = p; $("#tGate").classList.add("hidden"); setTMode(true); loadGallery(true); }
   catch (e) { gateMsg(e.code === "bad_pin" ? "비밀번호가 달라요." : e.code === "no_pin" ? "선생님 비밀번호가 아직 설정되지 않았어요. (Supabase의 TEACHER_PIN)" : "확인하지 못했어요. 인터넷을 확인해 주세요."); }
   finally { $("#btnPin").disabled = false; }
 });
-$("#btnPinChange").addEventListener("click", () => { if (tPin) loadTeacher(true); });
-function openTeacher(){
-  $("#tGate").classList.add("hidden"); $("#tMain").classList.remove("hidden");
-  loadTeacher(true);
-  clearInterval(tTimer); tTimer = setInterval(() => { if (!document.hidden && !$("#modalRoot").innerHTML) loadTeacher(false); }, 30000);
+function setTMode(on){
+  tMode = on; if (!on) { tPin = ""; tFull.clear(); tSel.clear(); }
+  $("#tTools").classList.toggle("hidden", !on); $("#tPrintNote").classList.toggle("hidden", !on);
+  $("#btnTMode").classList.toggle("hidden", on);
+  renderGallery();
 }
-async function loadTeacher(showLoading){
+$("#btnTLogout").addEventListener("click", () => setTMode(false));
+async function loadGallery(showLoading){
   if (showLoading) $("#tLoading").classList.remove("hidden");
   try {
-    const r = await api("t_list", { pin:tPin }, 30000);
-    tDocs = r.items || []; $("#tMsg").classList.add("hidden"); renderTeacher();
-  } catch (e) {
-    if (e.code === "bad_pin") { try { sessionStorage.removeItem("writing-tpin"); } catch {} stopTeacher(); $("#tMain").classList.add("hidden"); $("#tGate").classList.remove("hidden"); gateMsg("비밀번호가 바뀌었어요. 다시 입력해 주세요."); }
-    else tMsg("글을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");
-  } finally { $("#tLoading").classList.add("hidden"); }
+    const r = await api("gallery", {}, 30000);
+    gDocs = r.items || [];
+    if (tMode) {
+      try { const t = await api("t_list", { pin:tPin }, 30000); tFull = new Map((t.items || []).map(d => [d.id, d])); }
+      catch (e) { if (e.code === "bad_pin") { setTMode(false); $("#tGate").classList.remove("hidden"); gateMsg("비밀번호가 바뀌었어요. 다시 입력해 주세요."); } }
+    }
+    $("#tMsg").classList.add("hidden"); renderGallery();
+  } catch (e) { tMsg("글을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); }
+  finally { $("#tLoading").classList.add("hidden"); }
 }
-function stopTeacher(){ clearInterval(tTimer); tTimer = null; tSel.clear(); }
+function stopTeacher(){ clearInterval(tTimer); tTimer = null; tMode = false; tPin = ""; tFull.clear(); tSel.clear(); }
 function tMsg(t){ const m = $("#tMsg"); m.textContent = t; m.classList.remove("hidden"); }
-$("#tfGenre").innerHTML = `<option value="">전체</option>` + Object.entries(GENRES).map(([k,g]) => `<option value="${k}">${g.label}</option>`).join("");
-["#tfGrade","#tfClass","#tfStatus","#tfGenre"].forEach(s => $(s).addEventListener("change", renderTeacher));
-$("#tfSearch").addEventListener("input", renderTeacher);
+$("#tfGenre").innerHTML = `<option value="">전체</option>` + Object.entries(GENRES).filter(([k,g]) => !g.hidden).map(([k,g]) => `<option value="${k}">${g.label}</option>`).join("");
+["#tfGrade","#tfClass","#tfGenre"].forEach(s => $(s).addEventListener("change", renderGallery));
+$("#tfSearch").addEventListener("input", renderGallery);
 function filtered(){
-  const g = $("#tfGrade").value, c = $("#tfClass").value, st = $("#tfStatus").value, q = $("#tfSearch").value.trim(), gn = $("#tfGenre").value;
-  return tDocs.filter(d => (!gn || (d.genre || "review") === gn) && (!g || String(d.grade) === g) && (!c || String(d.cls) === c) &&
-    (!st || (st === "submitted" ? d.status === "submitted" : d.status !== "submitted")) &&
+  const g = $("#tfGrade").value, c = $("#tfClass").value, q = $("#tfSearch").value.trim(), gn = $("#tfGenre").value;
+  return gDocs.filter(d => (!gn || (d.genre || "review") === gn) && (!g || String(d.grade) === g) && (!c || String(d.cls) === c) &&
     (!q || (d.name||"").includes(q) || aboutLine(d).includes(q) || (d.finalTitle||"").includes(q)))
-    .sort((a,b) => (a.grade-b.grade) || (a.cls-b.cls) || (a.num-b.num) || ((b.updatedAt||0)-(a.updatedAt||0)));
+    .sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0));
 }
 function fmtTime(t){ if (!t) return ""; const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
-function renderTeacher(){
-  const classes = [...new Set(tDocs.filter(d => !$("#tfGrade").value || String(d.grade) === $("#tfGrade").value).map(d => d.cls))].sort((a,b)=>a-b);
+function fmtDate(t){ if (!t) return ""; const d = new Date(t); return `${d.getMonth()+1}월 ${d.getDate()}일`; }
+const starStr = n => n ? "★".repeat(n) + "☆".repeat(5 - n) : "";
+function renderGallery(){
+  const classes = [...new Set(gDocs.filter(d => !$("#tfGrade").value || String(d.grade) === $("#tfGrade").value).map(d => d.cls))].sort((a,b)=>a-b);
   const cv = $("#tfClass").value;
   $("#tfClass").innerHTML = `<option value="">전체</option>` + classes.map(c => `<option ${String(c)===cv?"selected":""}>${esc(c)}</option>`).join("");
   const rows = filtered();
-  const ids = new Set(tDocs.map(d => d.id)); [...tSel].forEach(id => { if (!ids.has(id)) tSel.delete(id); });
-  $("#tCount").textContent = `${rows.length}편 · 제출 완료 ${rows.filter(d => d.status === "submitted").length}편`;
-  $("#tBody").innerHTML = rows.length ? rows.map(d => `<tr class="click" data-id="${esc(d.id)}">
-      <td><input type="checkbox" data-sel="${esc(d.id)}" ${tSel.has(d.id)?"checked":""} aria-label="선택"></td>
-      <td>${esc(d.grade)}-${esc(d.cls)}-${esc(d.num)}</td><td>${esc(d.name)}</td><td>${gOf(d).ic} ${esc(gOf(d).label)}</td><td>${esc(aboutLine(d))}</td><td>${esc(d.finalTitle)}</td>
-      <td><span class="badge b-${esc(d.status)}">${esc(STATUS_LABEL[d.status]||"")}</span></td><td class="muted">${fmtTime(d.updatedAt)}</td></tr>`).join("")
-    : `<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">아직 글이 없어요.</td></tr>`;
-  $$("#tBody [data-sel]").forEach(cb => { cb.addEventListener("click", e => e.stopPropagation()); cb.addEventListener("change", () => { cb.checked ? tSel.add(cb.dataset.sel) : tSel.delete(cb.dataset.sel); updPrint(); }); });
-  $$("#tBody tr.click").forEach(tr => tr.addEventListener("click", () => openDetail(tr.dataset.id)));
-  $("#tAll").checked = rows.length > 0 && rows.every(d => tSel.has(d.id));
+  const ids = new Set(gDocs.map(d => d.id)); [...tSel].forEach(id => { if (!ids.has(id)) tSel.delete(id); });
+  $("#tCount").textContent = gDocs.length ? `완성한 글 ${rows.length}편` : "";
+  $("#gGrid").innerHTML = rows.length ? rows.map(d => `<article class="gcard ${tMode && tSel.has(d.id) ? "sel" : ""}" data-id="${esc(d.id)}" tabindex="0">
+      ${tMode ? `<input type="checkbox" class="gsel" data-sel="${esc(d.id)}" ${tSel.has(d.id)?"checked":""} aria-label="선택">` : ""}
+      <span class="g-genre">${gOf(d).ic} ${esc(gOf(d).label)}</span>
+      <h3>${esc(d.finalTitle || "(제목 없음)")}</h3>
+      <div class="who">${esc(d.grade)}학년 ${esc(d.cls)}반 <b>${esc(d.name)}</b></div>
+      ${aboutLine(d) ? `<div class="about">${esc(aboutLine(d))}</div>` : ""}
+      <p class="ex">${esc((d.finalText || "").slice(0, 200))}</p>
+      ${d.stars ? `<div class="stars">${starStr(d.stars)}</div>` : ""}
+    </article>`).join("")
+    : `<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0">${gDocs.length ? "찾는 글이 없어요." : "아직 완성한 글이 없어요."}</p>`;
+  $$("#gGrid [data-sel]").forEach(cb => { cb.addEventListener("click", e => e.stopPropagation()); cb.addEventListener("change", () => { cb.checked ? tSel.add(cb.dataset.sel) : tSel.delete(cb.dataset.sel); cb.closest(".gcard").classList.toggle("sel", cb.checked); updPrint(); }); });
+  $$("#gGrid .gcard").forEach(el => { el.addEventListener("click", () => openDetail(el.dataset.id)); el.addEventListener("keydown", e => { if (e.key === "Enter") openDetail(el.dataset.id); }); });
+  $("#tAll").checked = tMode && rows.length > 0 && rows.every(d => tSel.has(d.id));
   updPrint();
 }
-$("#tAll").addEventListener("change", e => { filtered().forEach(d => e.target.checked ? tSel.add(d.id) : tSel.delete(d.id)); renderTeacher(); });
+$("#tAll").addEventListener("change", e => { filtered().forEach(d => e.target.checked ? tSel.add(d.id) : tSel.delete(d.id)); renderGallery(); });
 function updPrint(){ $("#btnPrint").disabled = !tSel.size; $("#btnPrint").textContent = tSel.size ? `선택한 ${tSel.size}편 인쇄하기` : "선택한 글 인쇄하기"; }
+const fullOf = d => tFull.get(d.id) || d;
 
 function openDetail(id){
-  const d = tDocs.find(x => x.id === id); if (!d) return;
-  const len = s => (s||"").replace(/\s/g,"").length;
-  const fixes = (d.spellFixes||[]).filter(f => f.on !== false);
-  const coach = d.coach || [];
+  const d = gDocs.find(x => x.id === id); if (!d) return;
   const root = $("#modalRoot");
-  root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-label="글 자세히 보기">
-    <div class="row between"><div><div class="muted">${esc(d.grade)}학년 ${esc(d.cls)}반 ${esc(d.num)}번 · ${fmtTime(d.updatedAt)} 저장</div><h2 style="margin:0">${esc(d.name)} · ${gOf(d).ic} ${esc(gOf(d).label)}</h2>${aboutLine(d) ? `<div class="muted">${esc(aboutLine(d))}</div>` : ""}</div>
+  root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-label="글 읽기">
+    <div class="row between"><div><span class="g-genre">${gOf(d).ic} ${esc(gOf(d).label)}</span><div class="muted" style="margin-top:6px">${esc(d.grade)}학년 ${esc(d.cls)}반 <b>${esc(d.name)}</b>${d.updatedAt ? " · " + fmtDate(d.updatedAt) : ""}</div>${aboutLine(d) ? `<div class="muted">${esc(aboutLine(d))}</div>` : ""}</div>
     <button class="btn ghost small" data-x="close">닫기</button></div>
-    <div class="growth"><div><b>${len(d.draftRaw)}</b>초고 글자 수</div><div><b>${len(d.finalText)}</b>완성본 글자 수</div><div><b>${fixes.length + (d.finalFixes||0)}</b>맞춤법 고친 곳</div><div><b>${coach.length}</b>퇴고 횟수</div></div>
-    <div class="tabs" id="dTabs"><button class="tab on" data-t="final">완성본</button><button class="tab" data-t="draft">초고</button><button class="tab" data-t="spell">맞춤법</button><button class="tab" data-t="coach">퇴고 과정</button></div>
-    <div id="dBody"></div>
-    <div class="row between" style="margin-top:18px"><span id="delWrap"><button class="btn danger small" data-x="del">이 글 지우기</button></span>
-      <button class="btn small" data-x="dl">이 글만 인쇄하기</button></div>
+    <h2 style="margin:14px 0 8px">${esc(d.finalTitle || "(제목 없음)")}</h2>
+    <div class="txt">${esc(d.finalText || "")}</div>
+    ${(d.stars || d.recommendTo) ? `<p>${d.stars ? `추천 별점: <span style="color:#F5B31B">${starStr(d.stars)}</span>` : ""}${d.recommendTo ? " · " + esc(d.recommendTo) + "에게 추천해요" : ""}</p>` : ""}
+    ${tMode ? `<div class="row between" style="margin-top:18px"><span id="delWrap"><button class="btn danger small" data-x="del">이 글 지우기</button></span><button class="btn small" data-x="dl">이 글만 인쇄하기</button></div>` : ""}
   </div></div>`;
-  const body = $("#dBody");
-  const tabs = {
-    final: () => d.finalText ? `<h3>${esc(d.finalTitle || "(제목 없음)")}</h3><div class="txt">${esc(d.finalText)}</div>${d.stars ? `<p>추천 별점: <span style="color:#F5B31B">${"★".repeat(d.stars)}</span>${d.recommendTo ? " · " + esc(d.recommendTo) + "에게 추천" : ""}</p>` : ""}` : `<p class="muted">아직 완성본이 없어요. (지금 단계: ${esc(STATUS_LABEL[d.status]||"")})</p>${d.workText ? `<h3>다듬는 중인 글</h3><div class="txt">${esc(d.workText)}</div>` : ""}`,
-    draft: () => d.draftRaw ? `<p class="muted">${d.draftSource === "photo" ? "📷 손글씨 사진을 인식해 학생이 확인한 초고" : "⌨️ 학생이 직접 입력한 초고"}</p>` + (d.draftSections ? gOf(d).crit.map((c,i) => d.draftSections[c[0]] ? `<h3>${i+1}. ${esc(c[1])}</h3><div class="txt">${esc(d.draftSections[c[0]])}</div>` : "").join("") : `<div class="txt">${esc(d.draftRaw)}</div>`) : `<p class="muted">아직 초고가 없어요.</p>`,
-    spell: () => fixes.length ? `<ul class="fixlist">${fixes.map((f,i) => `<li><span class="num">${i+1}</span><div class="body"><div class="pair"><del>${esc(f.b)}</del> → <ins>${esc(f.a)}</ins></div><div class="why">${esc(f.why)}</div></div></li>`).join("")}</ul>${d.finalFixes ? `<p class="muted">완성 단계 마지막 점검에서 ${esc(d.finalFixes)}군데를 더 고쳤어요.</p>` : ""}` : `<p class="muted">맞춤법 단계에서 고친 곳이 없어요.</p>`,
-    coach: () => coach.length ? coach.map((c,i) => `<h3>${i+1}번째 · ${fmtTime(c.at)}</h3>${c.self ? `<div class="praise">🔍 스스로 점검: ${gOf(d).crit.map(k => esc(k[1]) + " " + (["아직 없음","조금","충분"][c.checks?.[k[0]]] ?? "-")).join(" · ")}</div>` : `<div class="praise">🌱 ${esc(c.praise)}</div>`}${(c.questions||[]).map(q => `<div class="qcard"><span class="area">${esc(areaLabel(d, q.area))}</span><div class="q">${esc(q.q)}</div></div>`).join("")}`).join("") : `<p class="muted">아직 내용 다듬기 점검을 하지 않았어요.</p>`,
-  };
-  const setT = t => { $$("#dTabs .tab").forEach(b => b.classList.toggle("on", b.dataset.t === t)); body.innerHTML = tabs[t](); };
-  setT("final");
-  $$("#dTabs .tab").forEach(b => b.addEventListener("click", () => setT(b.dataset.t)));
   const close = () => root.innerHTML = "";
   root.querySelector(".modal-bg").addEventListener("click", e => { if (e.target.classList.contains("modal-bg")) close(); });
   root.querySelector('[data-x="close"]').onclick = close;
-  root.querySelector('[data-x="dl"]').onclick = () => makePrint([d]);
+  if (!tMode) return;
+  root.querySelector('[data-x="dl"]').onclick = () => makePrint([fullOf(d)]);
   root.querySelector('[data-x="del"]').onclick = () => {
     $("#delWrap").innerHTML = `<span class="confirm-inline">정말 지울까요? 되돌릴 수 없어요. <button class="btn danger small" data-x="yes">지우기</button><button class="btn ghost small" data-x="no">아니요</button></span>`;
     $('#delWrap [data-x="no"]').onclick = () => openDetail(id);
-    $('#delWrap [data-x="yes"]').onclick = async () => { try { await api("t_delete", { pin:tPin, id }, 20000); tSel.delete(id); tDocs = tDocs.filter(x => x.id !== id); renderTeacher(); close(); } catch { $("#delWrap").textContent = "지우지 못했어요."; } };
+    $('#delWrap [data-x="yes"]').onclick = async () => { try { await api("t_delete", { pin:tPin, id }, 20000); tSel.delete(id); gDocs = gDocs.filter(x => x.id !== id); renderGallery(); close(); } catch { $("#delWrap").textContent = "지우지 못했어요."; } };
   };
 }
-$("#btnPrint").addEventListener("click", () => makePrint(filtered().filter(d => tSel.has(d.id))));
+$("#btnPrint").addEventListener("click", () => makePrint(filtered().filter(d => tSel.has(d.id)).map(fullOf)));
 /* ---------- 원고지(400자) 인쇄 ---------- */
 const GK_COLS = 20, GK_ROWS = 20;
 const GK_PUNCT = new Set([".", ",", "。", "、"]);
@@ -1314,9 +1316,9 @@ document.getElementById("go").onclick = () => window.print();
 }
 async function makePrint(list){
   if (!list.length) return;
-  const inc = $("#tIncDraft").checked;
+  const inc = false;
   const pages = list.map(d => `<section class="pg">
-    <div class="meta">${esc(d.grade)}학년 ${esc(d.cls)}반 ${esc(d.num)}번 <b>${esc(d.name)}</b></div>
+    <div class="meta">${esc(d.grade)}학년 ${esc(d.cls)}반${d.num ? " " + esc(d.num) + "번" : ""} <b>${esc(d.name)}</b></div>
     <div class="book">${esc(gOf(d).label)}${aboutLine(d) ? " · " + esc(aboutLine(d)) : ""}</div>
     <h1>${esc(d.finalTitle || "(제목 없음)")}</h1>
     <div class="txt">${esc(d.finalText || d.workText || d.draftRaw || "")}</div>
@@ -1332,7 +1334,6 @@ async function makePrint(list){
 }
 
 /* ---------- init ---------- */
-$("#btnTLogout").addEventListener("click", () => { tPin = ""; try { sessionStorage.removeItem("writing-tpin"); } catch {} goHome(); });
 })();
 </script>
 </body>
