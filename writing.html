@@ -159,7 +159,8 @@ textarea.editor.sm{min-height:110px}
 .sc-btns button.on[data-v="2"]{background:var(--leaf-l);border-color:#9CCB95}
 
 /* final */
-.genres{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.genres{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media (max-width:1000px){.genres{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:760px){.genres{grid-template-columns:1fr 1fr}}
 .genre{border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px;text-align:left;line-height:1.4}
 .genre .ic{font-size:28px;display:block}
@@ -481,17 +482,17 @@ const GENRES = {
     crit:[["firstimp","첫인상","제목과 표지를 보고 떠오르는 질문이나 생각 쓰기"],["characters","등장인물","주요 등장인물 소개하기"],["setting","배경","공간적 배경(장소), 시간적 배경(시대) 쓰기"],["scene","기억에 남는 장면","가장 기억에 남는 장면을 고르고, 왜 인상 깊었는지 이유 쓰기"],["thoughts","책 읽고 드는 생각","책을 읽고 나서 떠오르는 나의 경험이나 세상일을 쓰고, 읽기 전과 달라진 생각이나 앞으로의 다짐 쓰기"],["stars","별점","별점(5개 만점)과 추천할 친구를 이유와 함께 쓰기"]] },
   life:    { label:"생활문", ic:"🌈", desc:"내가 겪은 일과 그때의 마음을 쓰는 글", book:false, topic:"어떤 일에 대한 글인가요?", topicPh:"예: 동생과 처음 자전거를 탄 날",
     tip:"그 일에서 가장 기억에 남는 순간이나 한마디를 제목으로 써 봐요.",
-    crit:[["event","겪은 일","언제, 어디서, 누구와 무슨 일이 있었는지 알 수 있나"],["detail","생생한 장면","보고, 듣고, 말하고, 한 일을 자세히 썼나"],["feeling","그때의 마음","그때의 마음이나 생각이 드러나나"],["meaning","깨달은 점","그 일로 깨달은 점이나 지금의 생각을 썼나"]] },
+    crit:[["event","겪은 일","언제, 어디서, 누구와 무슨 일이 있었는지 쓰기"],["detail","생생한 장면","눈으로 본 것, 소리를 들은 것 등 장면을 자세히 쓰기"],["feeling","그때의 마음","그때의 마음이나 기분이 어땠는지 쓰기"],["meaning","깨달은 점","그 일로 깨달은 점이나 달라진 생각 쓰기"]] },
   opinion: { label:"주장하는 글", ic:"📢", desc:"내 의견을 까닭과 함께 밝히는 글", book:false, topic:"무엇에 대한 주장인가요?", topicPh:"예: 학교에서 휴대 전화 사용",
     tip:"내 주장이 한눈에 보이도록 제목을 써 봐요.",
-    crit:[["issue","문제 상황","어떤 문제에 대한 글인지 처음에 밝혔나"],["claim","나의 주장","내 주장이 분명하게 드러나나"],["reason","근거","주장을 뒷받침하는 까닭이 두 가지 이상 있고, 알맞은가"],["conclusion","마무리","끝에서 주장을 다시 강조하거나 실천을 권했나"]] },
-  explain: { label:"설명하는 글", ic:"🔍", desc:"어떤 대상을 알기 쉽게 알려 주는 글", book:false, topic:"무엇을 설명하나요?", topicPh:"예: 우리 학교 도서관 이용 방법",
+    crit:[["issue","문제 상황","최근 이 문제 상황이 드러나는 세상일 쓰기"],["claim","나의 주장","주장이 분명하게 드러나게 쓰기"],["reason1","근거 1","주장을 뒷받침하는 근거를 나의 경험 또는 구체적 자료와 함께 쓰기"],["reason2","근거 2","주장을 뒷받침하는 근거를 나의 경험 또는 구체적 자료와 함께 쓰기"],["conclusion","마무리","주장을 다시 강조하고, 개인이나 사회가 실천해야 할 일 쓰기"]] },
+  explain: { hidden:true, label:"설명하는 글", ic:"🔍", desc:"어떤 대상을 알기 쉽게 알려 주는 글", book:false, topic:"무엇을 설명하나요?", topicPh:"예: 우리 학교 도서관 이용 방법",
     tip:"무엇을 설명하는 글인지 바로 알 수 있게 제목을 써 봐요.",
     crit:[["subject","대상 소개","무엇을 설명하는지 처음에 소개했나"],["info","정확한 내용","내용이 정확하고 읽는 사람이 궁금할 점을 담았나"],["structure","짜임","처음-가운데-끝으로 나누어 차례대로 설명했나"],["example","예시·비교","예를 들거나 비교해서 이해하기 쉽게 했나"]] },
   letter:  { label:"편지", ic:"✉️", desc:"마음을 전하고 싶은 사람에게 쓰는 글", book:false, topic:"누구에게 쓰나요?", topicPh:"예: 할머니께",
     tip:"편지는 제목 대신 받는 사람을 써도 좋아요. 예: 사랑하는 할머니께",
-    crit:[["greeting","받는 사람과 첫인사","받는 사람을 부르고 첫인사를 했나"],["purpose","쓰는 까닭","왜 편지를 쓰는지 알 수 있나"],["body","전하고 싶은 이야기","전하고 싶은 마음과 이야기를 자세히 썼나"],["closing","끝인사","끝인사, 날짜, 쓴 사람을 썼나"]] },
-  free:    { label:"자유 글", ic:"✏️", desc:"정해진 틀 없이 자유롭게 쓰는 글", book:false, topic:"무엇에 대한 글인가요?", topicPh:"예: 내가 좋아하는 계절",
+    crit:[["greeting","받는 사람과 첫인사","받는 사람을 부르고 첫 인사말 쓰기"],["purpose","쓰는 까닭","편지를 왜 쓰는지 이유 쓰기"],["body","전하고 싶은 이야기","전하고 싶은 마음과 이야기를 자세히 쓰기"],["closing","끝인사","끝인사, 날짜, 쓴 사람 쓰기"]] },
+  free:    { hidden:true, label:"자유 글", ic:"✏️", desc:"정해진 틀 없이 자유롭게 쓰는 글", book:false, topic:"무엇에 대한 글인가요?", topicPh:"예: 내가 좋아하는 계절",
     tip:"글에서 가장 하고 싶은 말을 짧게 담아 제목을 써 봐요.",
     crit:[["content","내용","하고 싶은 말이 분명하고 내용이 알찬가"],["structure","짜임","처음-가운데-끝이 자연스럽게 이어지나"],["expression","표현","생생한 표현이나 꾸며 주는 말을 썼나"],["voice","나만의 생각","나만의 생각이나 느낌이 드러나나"]] },
 };
@@ -642,7 +643,7 @@ function advance(k, patch){ const status = ["","book","draft","spell","revise","
 /* ---------- step 1 ---------- */
 function renderGenres(){
   const cur = S.d && S.d.genre;
-  $("#genres").innerHTML = Object.entries(GENRES).map(([k,g]) => `<button class="genre ${k===cur?"on":""}" data-g="${k}"><span class="ic">${g.ic}</span><b>${g.label}</b><span>${g.desc}</span></button>`).join("");
+  $("#genres").innerHTML = Object.entries(GENRES).filter(([k,g]) => !g.hidden || k===cur).map(([k,g]) => `<button class="genre ${k===cur?"on":""}" data-g="${k}"><span class="ic">${g.ic}</span><b>${g.label}</b><span>${g.desc}</span></button>`).join("");
   $$("#genres [data-g]").forEach(b => b.addEventListener("click", () => { S.d.genre = b.dataset.g; $("#step1Msg").classList.add("hidden"); renderGenres(); }));
   const g = cur ? GENRES[cur] : null;
   $("#bookFields").classList.toggle("hidden", !(g && g.book));
@@ -943,10 +944,11 @@ const QB = {
     feeling: [["그때 내 마음을 나타내는 말을 썼니?","'좋았다' 대신 더 꼭 맞는 마음 낱말을 찾아봐."],["마음이 바뀐 순간이 있었니?","처음 마음과 나중 마음을 비교해 봐."]],
     meaning: [["이 일을 겪고 나서 깨달은 점이 있니?","이 일이 나에게 어떤 의미인지 생각해 봐."],["지금 다시 그 일을 떠올리면 어떤 생각이 들어?","그때의 나에게 한마디 해 준다면 뭐라고 할까?"]] },
   opinion: {
-    issue: [["글 첫 부분에서 어떤 문제에 대한 글인지 알 수 있니?","읽는 사람이 '아, 이 문제구나' 하고 알 수 있게 상황을 소개해 봐."],["이 문제가 왜 중요한지 썼니?","이 문제 때문에 누가 어떤 어려움을 겪는지 생각해 봐."]],
+    issue: [["요즘 이 문제가 드러난 세상일을 썼니?","뉴스, 학교, 동네에서 보거나 들은 일을 떠올려 봐."],["읽는 사람이 어떤 문제인지 바로 알 수 있니?","그 일 때문에 누가 어떤 어려움을 겪는지 생각해 봐."]],
     claim: [["내 주장이 한 문장으로 분명하게 드러나니?","'나는 ~해야 한다고 생각한다'처럼 정리해 봐."],["주장이 글 중간에 바뀌지는 않았니?","처음과 끝의 주장을 나란히 놓고 비교해 봐."]],
-    reason: [["주장을 뒷받침하는 까닭이 두 가지 이상 있니?","'첫째', '둘째'로 까닭을 나누어 써 볼 수 있어."],["까닭이 믿을 만하니? 예나 경험이 함께 있니?","직접 겪은 일이나 알고 있는 사실을 예로 들어 봐."]],
-    conclusion: [["글 끝에서 주장을 다시 한번 강조했니?","처음 주장을 다른 말로 바꿔서 다시 정리해 봐."],["읽는 사람에게 함께 해 보자고 권하는 말이 있니?","우리가 실제로 할 수 있는 일을 떠올려 봐."]] },
+    reason1: [["첫째 근거가 주장을 잘 뒷받침하니?","'왜 그렇게 생각해?'라고 물으면 뭐라고 답할지 떠올려 봐."],["근거와 함께 내 경험이나 자료를 썼니?","직접 겪은 일, 책이나 뉴스에서 본 숫자나 사실을 찾아봐."]],
+    reason2: [["둘째 근거가 첫째 근거와 다른 이야기니?","같은 말을 되풀이하지 않았는지 두 근거를 나란히 놓고 봐."],["이 근거에도 경험이나 구체적 자료가 있니?","누가, 언제, 얼마나처럼 구체적으로 써 봐."]],
+    conclusion: [["글 끝에서 주장을 다시 한번 강조했니?","처음 주장을 다른 말로 바꿔서 다시 정리해 봐."],["나나 우리 사회가 실천할 일을 썼니?","오늘부터 할 수 있는 일과 함께 바꿔야 할 일을 떠올려 봐."]] },
   explain: {
     subject: [["처음 부분에서 무엇을 설명할지 알려 주었니?","읽는 사람의 궁금증을 끌어낼 질문으로 시작해 볼 수도 있어."],["이 대상을 왜 설명하려는지 썼니?","읽는 사람에게 왜 도움이 될지 생각해 봐."]],
     info: [["설명한 내용이 정확한지 확인했니?","책이나 믿을 만한 자료에서 다시 찾아봐."],["읽는 사람이 더 궁금해할 점이 남아 있지 않니?","친구가 '그게 뭐야?' 하고 물을 만한 곳을 찾아봐."]],
