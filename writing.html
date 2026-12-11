@@ -187,6 +187,7 @@ textarea.editor.sm{min-height:110px}
 .spin{width:26px;height:26px;border:4px solid var(--peach-l);border-top-color:var(--peach);border-radius:50%;animation:sp 0.9s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 
+.counter.short{color:#C2552D;font-weight:bold}
 /* gallery */
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .gcard{position:relative;background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px 16px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .12s,border-color .12s}
@@ -511,6 +512,11 @@ const GENRES = {
     crit:[["content","내용","하고 싶은 말이 분명하고 내용이 알찬가"],["structure","짜임","처음-가운데-끝이 자연스럽게 이어지나"],["expression","표현","생생한 표현이나 꾸며 주는 말을 썼나"],["voice","나만의 생각","나만의 생각이나 느낌이 드러나나"]] },
 };
 const KN = n => ["","한","두","세","네","다섯","여섯","일곱","여덟"][n] || n;
+// 글 종류별 최소 글자 수 (띄어쓰기 뺀 글자 수)
+const MIN_CHARS = { review:300, reading:300, life:300, opinion:300, letter:300, explain:300, free:300 };
+const minOf = d => MIN_CHARS[(d && d.genre) || "review"] || 300;
+const lenNS = s => String(s || "").replace(/\s/g, "").length;
+const shortMsg = (n, d) => `띄어쓰기를 빼고 최소 <b>${minOf(d)}자</b>는 써야 해요. 지금은 ${n}자예요. <b>${minOf(d) - n}자</b>만 더 써 볼까요? 살펴보는 점을 보며 내용을 더 채워 봐요.`;
 const gOf = d => GENRES[(d && d.genre) || "review"] || GENRES.review;
 const areaLabel = (d, k) => k === "flow" ? "글의 흐름" : ((gOf(d).crit.find(c => c[0] === k) || [])[1] || "생각해 보기");
 function aboutLine(d){ const g = gOf(d); if (g.book) { const b = d.book || {}; return `『${b.title||""}』${b.author ? " · " + b.author : ""}${b.publisher ? " · " + b.publisher : ""}`; } return d.topic || ""; }
@@ -810,7 +816,7 @@ $("#btnStep2").addEventListener("click", () => {
   const secs = src === "photo" ? ocrSectionsVal() : typeSectionsVal();
   text = joinSec(secs);
   delete box.dataset.ok; box.classList.add("hidden");
-  if (text.length < 20) { box.textContent = "초고가 너무 짧아요. 종이에 쓴 글을 모두 옮겨 주세요."; box.classList.remove("hidden"); return; }
+  if (lenNS(text) < minOf(S.d)) { box.innerHTML = shortMsg(lenNS(text), S.d); box.classList.remove("hidden"); return; }
   const changed = text !== S.d.draftRaw;
   const patch = { draftRaw:text, draftSections:secs, draftSource: src === "photo" ? "photo" : "typed" };
   if (changed) { patch.spellText = ""; patch.spellFixes = []; S.spell = null; if (!S.d.coach.length) patch.workText = ""; }
@@ -1075,7 +1081,7 @@ $("#btnFinalSpell").addEventListener("click", async () => {
 $("#btnSubmit").addEventListener("click", async () => {
   const f = collectFinal(), m = $("#step5Msg");
   if (!f.finalTitle) { m.textContent = "글 제목을 적어 주세요."; m.classList.remove("hidden"); $("#fTitle").focus(); return; }
-  if (f.finalText.length < 30) { m.textContent = "본문이 너무 짧아요."; m.classList.remove("hidden"); return; }
+  if (lenNS(f.finalText) < minOf(S.d)) { m.innerHTML = shortMsg(lenNS(f.finalText), S.d); m.classList.remove("hidden"); $("#finalEditor").focus(); return; }
   m.classList.add("hidden"); clearTimeout(finalTimer);
   $("#btnSubmit").disabled = true;
   const prev = S.d.status;
@@ -1092,10 +1098,12 @@ function renderGrowth(){
 }
 function updateCounts(){
   const len = s => (s||"").replace(/\s/g,"").length;
-  $("#ocrCount").textContent = `${len(joinSec(ocrSectionsVal()))}자`;
-  $("#typeCount").textContent = `${len(joinSec(typeSectionsVal()))}자`;
-  $("#workCount").textContent = `${len($("#workEditor").value)}자 (공백 빼고)`;
-  $("#finalCount").textContent = `${len($("#finalEditor").value)}자`;
+  const mn = minOf(S.d);
+  const put = (sel, n, extra = "") => { const el = $(sel); if (!el) return; el.textContent = `${n}자 / 최소 ${mn}자${extra}`; el.classList.toggle("short", n < mn); };
+  put("#ocrCount", len(joinSec(ocrSectionsVal())));
+  put("#typeCount", len(joinSec(typeSectionsVal())));
+  put("#workCount", len($("#workEditor").value), " (띄어쓰기 빼고)");
+  put("#finalCount", len($("#finalEditor").value));
 }
 
 /* ---------- gallery (친구들의 글) ---------- */
