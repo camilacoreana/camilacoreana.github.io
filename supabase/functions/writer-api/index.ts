@@ -19,7 +19,7 @@ const DAILY_LIMIT = parseInt(Deno.env.get("DAILY_AI_LIMIT") || "800", 10);
 
 const GENRES: Record<string, { label: string; desc: string; book: boolean; crit: [string, string, string][] }> = {
   review: { label: "서평", desc: "책을 소개하고 평가하며 추천하는 글", book: true,
-    crit: [["intro", "책 소개", "어떤 책인지, 줄거리나 내용을 짧게 소개했나"], ["impressive", "인상 깊은 부분", "인상 깊은 장면·문장과 그 까닭을 썼나"], ["thoughts", "나의 생각·느낌", "자기 생각이나 느낌, 자기 경험과의 연결이 있나"], ["recommend", "평가와 추천", "책에 대한 평가, 누구에게 왜 추천하는지 썼나"]] },
+    crit: [["intro", "책 소개", "누가 나오는지, 어떤 일이 벌어지는지 짧게 소개하기"], ["impressive", "인상 깊은 부분", "가장 기억에 남는 장면을 고르고, 왜 인상 깊었는지 이유 쓰기"], ["thoughts", "나의 생각·느낌", "책을 읽고 나서 떠오르는 나의 경험이나 세상일을 쓰고, 읽기 전과 달라진 생각이나 앞으로의 다짐 쓰기"], ["recommend", "평가와 추천", "책의 좋은 점과 아쉬운 점을 함께 쓰고, 별점과 추천할 친구를 이유와 함께 쓰기"]] },
   reading: { label: "독서감상문", desc: "책을 읽고 느낀 점을 쓰는 글", book: true,
     crit: [["firstimp", "첫인상", "제목과 표지를 보고 떠오르는 질문이나 생각 쓰기"], ["characters", "등장인물", "주요 등장인물 소개하기"], ["setting", "배경", "공간적 배경(장소), 시간적 배경(시대) 쓰기"], ["scene", "기억에 남는 장면", "가장 기억에 남는 장면을 고르고, 왜 인상 깊었는지 이유 쓰기"], ["thoughts", "책 읽고 드는 생각", "책을 읽고 나서 떠오르는 나의 경험이나 세상일을 쓰고, 읽기 전과 달라진 생각이나 앞으로의 다짐 쓰기"], ["stars", "별점", "별점(5개 만점)과 추천할 친구를 이유와 함께 쓰기"]] },
   life: { label: "생활문", desc: "내가 겪은 일과 그때의 마음을 쓰는 글", book: false,
