@@ -144,6 +144,11 @@ details.orig{margin-top:12px;background:#fff;border:2px solid var(--line);border
 details.orig summary{cursor:pointer;color:var(--sub)}
 details.orig div{white-space:pre-wrap;font-size:16px;margin-top:8px}
 .history{font-size:14px;color:var(--sub);margin-top:10px}
+.sec{margin-bottom:14px}
+.sec label{display:block;font-family:"Jua";font-weight:400;font-size:18px;margin-bottom:2px}
+.sec .d{font-size:14px;color:var(--sub);margin-bottom:6px;line-height:1.5}
+.editor.sm{min-height:96px;padding:10px 14px;font-size:17px;line-height:1.8}
+textarea.editor.sm{min-height:110px}
 .sc-item{border-top:1px dashed var(--line);padding:8px 0}
 .sc-item b{font-family:"Jua";font-weight:400;font-size:17px}
 .sc-item .d{font-size:14px;color:var(--sub);line-height:1.5}
@@ -308,7 +313,7 @@ table.list tr.click:hover td{background:#FFFAF6}
           <div class="legend"><span><i class="sw" style="background:var(--sun)"></i>확인이 필요한 곳</span><span><i class="sw" style="box-shadow:inset 0 -3px 0 #9CCB95"></i>확인한 곳</span><span id="unsureCount" class="jua" style="color:var(--peach-d)"></span></div>
           <div class="compare">
             <div class="photo-view" id="photoView"></div>
-            <div><div class="editor" id="ocrEditor" contenteditable="plaintext-only" spellcheck="false"></div>
+            <div><div id="ocrSections"></div>
             <div class="counter" id="ocrCount"></div></div>
           </div>
           <div class="row between" style="margin-top:12px">
@@ -318,8 +323,8 @@ table.list tr.click:hover td{background:#FFFAF6}
       </div>
 
       <div id="tabType" class="hidden">
-        <div class="note" style="margin-bottom:10px">💡 문단이 바뀌는 곳은 엔터를 두 번 눌러요.</div>
-        <textarea id="typeEditor" class="editor" rows="14" spellcheck="false"></textarea>
+        <div class="note" style="margin-bottom:10px">💡 종이에 쓴 글을 칸에 맞춰 옮겨 적어요.</div>
+        <div id="typeSections"></div>
         <div class="counter" id="typeCount"></div>
       </div>
 
@@ -595,9 +600,11 @@ function fillFromDoc(){
   if (!d.genre && d.book && d.book.title) d.genre = "review";
   renderGenres(); $("#bTopic").value = d.topic || "";
   $("#bTitle").value = d.book.title || ""; $("#bAuthor").value = d.book.author || ""; $("#bPub").value = d.book.publisher || "";
-  $("#typeEditor").value = d.draftSource === "typed" ? d.draftRaw : "";
+  buildSections();
   $("#thumbs").innerHTML = ""; $("#ocrResult").classList.add("hidden"); $("#photoPick").classList.remove("hidden"); $("#btnOcr").disabled = true;
-  if (d.draftSource === "photo" && d.draftRaw) { renderOcr(d.draftRaw, true); $("#ocrResult").classList.remove("hidden"); $("#photoPick").classList.add("hidden"); S.ocrDone = true; $("#photoView").innerHTML = '<p class="muted">사진은 저장되지 않아요. 종이 원고를 옆에 두고 비교해 주세요.</p>'; }
+  const secs = d.draftSections || (d.draftRaw ? { [secDefs()[0][0]]: d.draftRaw } : null);
+  if (d.draftSource === "typed" && secs) setTypeSections(secs);
+  if (d.draftSource === "photo" && secs) { renderOcrSections(secs, true); $("#ocrResult").classList.remove("hidden"); $("#photoPick").classList.add("hidden"); S.ocrDone = true; $("#photoView").innerHTML = '<p class="muted">사진은 저장되지 않아요. 종이 원고를 옆에 두고 비교해 주세요.</p>'; }
   setTab(d.draftSource === "typed" ? "type" : "photo");
   $("#workEditor").value = d.workText || d.spellText || "";
   $("#finalEditor").value = d.finalText || d.workText || "";
@@ -622,6 +629,7 @@ function goStep(k, silent){
   S.step = k;
   $$("#student .panel").forEach(p => p.classList.toggle("hidden", +p.dataset.step !== k));
   renderSteps();
+  if (k === 2 && S.secGenre !== S.d.genre) buildSections();
   if (k === 3) enterSpell();
   if (k === 4) enterRevise();
   if (k === 5) { if (!$("#finalEditor").value.trim()) $("#finalEditor").value = S.d.workText || ""; renderPreview(); updateCounts(); }
@@ -711,8 +719,12 @@ $("#btnOcr").addEventListener("click", async () => {
   try {
     const images = await Promise.all(S.photos.map(p => blobToB64(p.blob)));
     const r = await api("ocr", { images, genre: S.d.genre, about: aboutLine(S.d) }, 150000);
-    if (!r.readable || !String(r.text||"").trim()) { showOcrMsg(r.note || "사진에서 글을 읽지 못했어요. 더 밝고 반듯하게 다시 찍어 볼까요?"); return; }
-    renderOcr(String(r.text).replace(/\r\n/g,"\n"));
+    let secs = (r.sections && typeof r.sections === "object") ? r.sections : null;
+    if (secs && !Object.values(secs).some(v => String(v||"").trim())) secs = null;
+    if (!secs && String(r.text||"").trim()) secs = { [secDefs()[0][0]]: String(r.text) };
+    if (!r.readable || !secs) { showOcrMsg(r.note || "사진에서 글을 읽지 못했어요. 더 밝고 반듯하게 다시 찍어 볼까요?"); return; }
+    if (S.secGenre !== S.d.genre) buildSections();
+    renderOcrSections(secs);
     $("#photoView").innerHTML = S.photos.map((p,i) => `<img src="${p.url}" alt="원고 ${i+1}쪽">`).join("");
     $("#photoPick").classList.add("hidden"); $("#ocrResult").classList.remove("hidden"); S.ocrDone = true;
     if (r.note) showOcrMsg(r.note);
@@ -721,44 +733,70 @@ $("#btnOcr").addEventListener("click", async () => {
 });
 $("#btnOcrRetry").addEventListener("click", () => { $("#ocrResult").classList.add("hidden"); $("#photoPick").classList.remove("hidden"); S.ocrDone = false; showOcrMsg(""); });
 
-const ocrEd = $("#ocrEditor");
-if (ocrEd.contentEditable !== "plaintext-only") ocrEd.setAttribute("contenteditable","true");
-function renderOcr(text, allChecked){
-  ocrEd.innerHTML = "";
-  text.split(/(\[\[[\s\S]*?\]\])/).forEach(p => {
-    if (!p) return;
-    if (p.startsWith("[[") && p.endsWith("]]")) { const m = document.createElement("mark"); m.className = "unsure" + (allChecked ? " checked" : ""); m.textContent = p.slice(2,-2); ocrEd.appendChild(m); }
-    else ocrEd.appendChild(document.createTextNode(p));
-  });
+/* ---------- 초고 칸 나누기 ---------- */
+const secDefs = () => gOf(S.d).crit;
+const secBox = () => $("#ocrSections");
+function buildSections(){
+  const crit = secDefs();
+  secBox().innerHTML = crit.map((c,i) => `<div class="sec"><label>${i+1}. ${esc(c[1])}</label><div class="d">${esc(c[2])}?</div><div class="editor sm ocr-sec" data-k="${c[0]}" contenteditable="plaintext-only" spellcheck="false"></div></div>`).join("");
+  $$(".ocr-sec", secBox()).forEach(el => { if (el.contentEditable !== "plaintext-only") el.setAttribute("contenteditable","true"); });
+  $("#typeSections").innerHTML = crit.map((c,i) => `<div class="sec"><label for="ts_${c[0]}">${i+1}. ${esc(c[1])}</label><div class="d">${esc(c[2])}?</div><textarea id="ts_${c[0]}" class="editor sm type-sec" data-k="${c[0]}" rows="4" spellcheck="false"></textarea></div>`).join("");
+  S.secGenre = S.d && S.d.genre;
   updateUnsure(); updateCounts();
 }
-ocrEd.addEventListener("click", e => { const m = e.target.closest("mark.unsure"); if (m) { m.classList.add("checked"); updateUnsure(); } });
-ocrEd.addEventListener("input", () => {
+function fillSec(el, text, allChecked){
+  el.innerHTML = "";
+  String(text || "").replace(/\r\n/g,"\n").trim().split(/(\[\[[\s\S]*?\]\])/).forEach(p => {
+    if (!p) return;
+    if (p.startsWith("[[") && p.endsWith("]]")) { const m = document.createElement("mark"); m.className = "unsure" + (allChecked ? " checked" : ""); m.textContent = p.slice(2,-2); el.appendChild(m); }
+    else el.appendChild(document.createTextNode(p));
+  });
+}
+function renderOcrSections(secs, allChecked){
+  const keys = secDefs().map(c => c[0]);
+  const extra = Object.keys(secs).filter(k => !keys.includes(k)).map(k => secs[k]).filter(Boolean);
+  $$(".ocr-sec", secBox()).forEach((el, i) => fillSec(el, [secs[el.dataset.k] || "", ...(i === keys.length - 1 ? extra : [])].filter(Boolean).join("\n\n"), allChecked));
+  updateUnsure(); updateCounts();
+}
+function setTypeSections(secs){
+  const keys = secDefs().map(c => c[0]);
+  const extra = Object.keys(secs).filter(k => !keys.includes(k)).map(k => secs[k]).filter(Boolean);
+  $$(".type-sec").forEach((el, i) => { el.value = [secs[el.dataset.k] || "", ...(i === keys.length - 1 ? extra : [])].filter(Boolean).join("\n\n"); });
+  updateCounts();
+}
+const cleanTxt = t => String(t || "").replace(/ /g," ").replace(/\n{3,}/g,"\n\n").trim();
+function ocrSectionsVal(){ const o = {}; $$(".ocr-sec", secBox()).forEach(el => o[el.dataset.k] = cleanTxt(el.innerText)); return o; }
+function typeSectionsVal(){ const o = {}; $$(".type-sec").forEach(el => o[el.dataset.k] = cleanTxt(el.value)); return o; }
+const joinSec = o => secDefs().map(c => o[c[0]]).filter(Boolean).join("\n\n");
+secBox().addEventListener("click", e => { const m = e.target.closest("mark.unsure"); if (m) { m.classList.add("checked"); updateUnsure(); } });
+secBox().addEventListener("input", e => {
+  const ed = e.target.closest(".ocr-sec"); if (!ed) return;
   const sel = window.getSelection(); let n = sel && sel.anchorNode;
-  while (n && n !== ocrEd) { if (n.nodeName === "MARK") { n.classList.add("checked"); break; } n = n.parentNode; }
-  $$("mark", ocrEd).forEach(m => { if (!m.textContent) m.remove(); });
+  while (n && n !== ed) { if (n.nodeName === "MARK") { n.classList.add("checked"); break; } n = n.parentNode; }
+  $$("mark", ed).forEach(m => { if (!m.textContent) m.remove(); });
   updateUnsure(); updateCounts();
 });
-ocrEd.addEventListener("paste", e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertText", false, t); });
+secBox().addEventListener("paste", e => { if (!e.target.closest(".ocr-sec")) return; e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertText", false, t); });
+$("#typeSections").addEventListener("input", () => updateCounts());
 function updateUnsure(){
-  const left = $$("mark.unsure:not(.checked)", ocrEd).length;
+  const left = $$("mark.unsure:not(.checked)", secBox()).length;
   $("#unsureCount").textContent = left ? `확인할 곳 ${left}군데 남았어요` : "모두 확인했어요 👍";
 }
-function ocrText(){ return ocrEd.innerText.replace(/ /g," ").replace(/\n{3,}/g,"\n\n").trim(); }
 
 $("#btnStep2").addEventListener("click", () => {
   const box = $("#step2Confirm");
   let text = "", src = S.tab;
   if (src === "photo") {
     if (!S.ocrDone) { box.textContent = "먼저 사진을 올리고 '글자로 바꾸기'를 눌러 주세요. 또는 '직접 입력하기'를 골라요."; box.classList.remove("hidden"); return; }
-    const left = $$("mark.unsure:not(.checked)", ocrEd).length;
+    const left = $$("mark.unsure:not(.checked)", secBox()).length;
     if (left && !box.dataset.ok) { box.innerHTML = `아직 확인하지 않은 노란색이 <b>${left}군데</b> 있어요. 종이와 비교해 봤나요? 다 봤다면 버튼을 한 번 더 눌러 주세요.`; box.classList.remove("hidden"); box.dataset.ok = "1"; return; }
-    text = ocrText();
-  } else text = $("#typeEditor").value.trim();
+  }
+  const secs = src === "photo" ? ocrSectionsVal() : typeSectionsVal();
+  text = joinSec(secs);
   delete box.dataset.ok; box.classList.add("hidden");
   if (text.length < 20) { box.textContent = "초고가 너무 짧아요. 종이에 쓴 글을 모두 옮겨 주세요."; box.classList.remove("hidden"); return; }
   const changed = text !== S.d.draftRaw;
-  const patch = { draftRaw:text, draftSource: src === "photo" ? "photo" : "typed" };
+  const patch = { draftRaw:text, draftSections:secs, draftSource: src === "photo" ? "photo" : "typed" };
   if (changed) { patch.spellText = ""; patch.spellFixes = []; S.spell = null; if (!S.d.coach.length) patch.workText = ""; }
   advance(3, patch);
 });
@@ -1034,12 +1072,11 @@ function renderGrowth(){
 }
 function updateCounts(){
   const len = s => (s||"").replace(/\s/g,"").length;
-  $("#ocrCount").textContent = `${len(ocrEd.innerText)}자`;
-  $("#typeCount").textContent = `${len($("#typeEditor").value)}자`;
+  $("#ocrCount").textContent = `${len(joinSec(ocrSectionsVal()))}자`;
+  $("#typeCount").textContent = `${len(joinSec(typeSectionsVal()))}자`;
   $("#workCount").textContent = `${len($("#workEditor").value)}자 (공백 빼고)`;
   $("#finalCount").textContent = `${len($("#finalEditor").value)}자`;
 }
-$("#typeEditor").addEventListener("input", updateCounts);
 
 /* ---------- teacher ---------- */
 let tPin = "", tTimer = null, tDocs = [], tSel = new Set();
@@ -1126,7 +1163,7 @@ function openDetail(id){
   const body = $("#dBody");
   const tabs = {
     final: () => d.finalText ? `<h3>${esc(d.finalTitle || "(제목 없음)")}</h3><div class="txt">${esc(d.finalText)}</div>${d.stars ? `<p>추천 별점: <span style="color:#F5B31B">${"★".repeat(d.stars)}</span>${d.recommendTo ? " · " + esc(d.recommendTo) + "에게 추천" : ""}</p>` : ""}` : `<p class="muted">아직 완성본이 없어요. (지금 단계: ${esc(STATUS_LABEL[d.status]||"")})</p>${d.workText ? `<h3>다듬는 중인 글</h3><div class="txt">${esc(d.workText)}</div>` : ""}`,
-    draft: () => d.draftRaw ? `<p class="muted">${d.draftSource === "photo" ? "📷 손글씨 사진을 인식해 학생이 확인한 초고" : "⌨️ 학생이 직접 입력한 초고"}</p><div class="txt">${esc(d.draftRaw)}</div>` : `<p class="muted">아직 초고가 없어요.</p>`,
+    draft: () => d.draftRaw ? `<p class="muted">${d.draftSource === "photo" ? "📷 손글씨 사진을 인식해 학생이 확인한 초고" : "⌨️ 학생이 직접 입력한 초고"}</p>` + (d.draftSections ? gOf(d).crit.map((c,i) => d.draftSections[c[0]] ? `<h3>${i+1}. ${esc(c[1])}</h3><div class="txt">${esc(d.draftSections[c[0]])}</div>` : "").join("") : `<div class="txt">${esc(d.draftRaw)}</div>`) : `<p class="muted">아직 초고가 없어요.</p>`,
     spell: () => fixes.length ? `<ul class="fixlist">${fixes.map((f,i) => `<li><span class="num">${i+1}</span><div class="body"><div class="pair"><del>${esc(f.b)}</del> → <ins>${esc(f.a)}</ins></div><div class="why">${esc(f.why)}</div></div></li>`).join("")}</ul>${d.finalFixes ? `<p class="muted">완성 단계 마지막 점검에서 ${esc(d.finalFixes)}군데를 더 고쳤어요.</p>` : ""}` : `<p class="muted">맞춤법 단계에서 고친 곳이 없어요.</p>`,
     coach: () => coach.length ? coach.map((c,i) => `<h3>${i+1}번째 · ${fmtTime(c.at)}</h3>${c.self ? `<div class="praise">🔍 스스로 점검: ${gOf(d).crit.map(k => esc(k[1]) + " " + (["아직 없음","조금","충분"][c.checks?.[k[0]]] ?? "-")).join(" · ")}</div>` : `<div class="praise">🌱 ${esc(c.praise)}</div>`}${(c.questions||[]).map(q => `<div class="qcard"><span class="area">${esc(areaLabel(d, q.area))}</span><div class="q">${esc(q.q)}</div></div>`).join("")}`).join("") : `<p class="muted">아직 내용 다듬기 점검을 하지 않았어요.</p>`,
   };

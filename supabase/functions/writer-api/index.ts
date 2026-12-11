@@ -129,13 +129,23 @@ async function doOcr(p: Record<string, unknown>) {
 3. 줄을 그어 지운 글자는 빼고, 끼워 넣은 글자(∨ 표시 등)는 그 자리에 넣어.
 4. 글씨가 흐리거나 모양이 애매해서 확실하지 않은 낱말은 네가 가장 그럴듯하게 읽은 글자로 적고 [[ ]]로 감싸. 예: 나는 [[주인공]]이 부러웠다. 확실하지 않으면 망설이지 말고 표시해.
 5. 학년·반·이름 같은 머리글은 빼고 본문만 적어. (편지의 받는 사람, 끝인사, 날짜, 쓴 사람은 본문이니 그대로 적어.)
+6. 사진이 표로 된 활동지라면, 인쇄된 글자(칸 이름, '~쓰기' 같은 안내 문구, 도서명·지은이·출판사 칸)는 모두 빼고 학생이 손으로 쓴 글만 옮겨.
+7. 옮긴 글을 아래 네 칸에 나눠 담아.
+${g.crit.map((c) => "- " + c[0] + " (" + c[1] + "): " + c[2]).join("\n")}
+   - 활동지라면 칸 이름이 같거나 비슷한 칸에 쓴 손글씨를 그 칸에 담아.
+   - 활동지가 아니면 글의 차례를 지키면서 내용에 가장 알맞은 칸에 문단을 나눠 담아. 맞는 칸이 없는 문장은 바로 앞 문장과 같은 칸에 넣어.
+   - 글을 고치거나 줄이거나 보태지 마. 쓴 글이 하나도 빠지지 않게 해. 내용이 없는 칸은 빈 문자열로 둬.
 
-JSON 하나만 출력해: {"readable": true 또는 false, "text": "옮긴 글", "note": "사진에 대한 짧은 안내(문제가 없으면 빈 문자열)"}
+JSON 하나만 출력해: {"readable": true 또는 false, "sections": {${g.crit.map((c) => '"' + c[0] + '": "그 칸에 담은 글"').join(", ")}}, "note": "사진에 대한 짧은 안내(문제가 없으면 빈 문자열)"}
 글을 읽을 수 없는 사진(너무 흐림, 글이 없음 등)이면 readable을 false로, note에 초등학생이 이해할 말로 이유를 적어.`;
   const r = Deno.env.get("GEMINI_API_KEY")
     ? parseJSON(await gemini([...datas.map((d) => ({ inline_data: { mime_type: "image/jpeg", data: d } })), { text: prompt }]))
     : parseJSON(await claude([...datas.map((d) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } })), { type: "text", text: prompt }], 6000));
-  return { readable: !!r.readable, text: str(r.text, 20000), note: str(r.note, 300) };
+  const sections: Record<string, string> = {};
+  const src = (r.sections && typeof r.sections === "object") ? r.sections as Record<string, unknown> : {};
+  for (const c of g.crit) sections[c[0]] = str(src[c[0]], 8000);
+  const text = str(r.text, 20000) || g.crit.map((c) => sections[c[0]]).filter(Boolean).join("\n\n");
+  return { readable: !!r.readable, sections, text, note: str(r.note, 300) };
 }
 
 async function doSpell(p: Record<string, unknown>) {
