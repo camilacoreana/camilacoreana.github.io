@@ -358,7 +358,7 @@ table.list tr.click:hover td{background:#FFFAF6}
         </div>
         <aside class="coach">
           <h3>🔍 스스로 점검하기</h3>
-          <p class="muted" style="margin:0 0 8px">내 글에 아래 네 가지가 얼마나 들어 있는지 골라 봐요.</p>
+          <p class="muted" style="margin:0 0 8px">내 글에 아래 <span id="selfN">네</span> 가지가 얼마나 들어 있는지 골라 봐요.</p>
           <div id="selfCheck"></div>
           <div id="coachMsg" class="note warn hidden"></div>
           <button class="btn sky" id="btnCoach" style="width:100%;margin-top:10px">질문 카드 받기</button>
@@ -478,7 +478,7 @@ const GENRES = {
     crit:[["intro","책 소개","어떤 책인지, 줄거리나 내용을 짧게 소개했나"],["impressive","인상 깊은 부분","인상 깊은 장면·문장과 그 까닭을 썼나"],["thoughts","나의 생각·느낌","자기 생각이나 느낌, 자기 경험과의 연결이 있나"],["recommend","평가와 추천","책에 대한 평가, 누구에게 왜 추천하는지 썼나"]] },
   reading: { label:"독서감상문", ic:"📚", desc:"책을 읽고 느낀 점을 쓰는 글", book:true,
     tip:"책 제목을 그대로 쓰기보다, 책을 읽고 내 마음에 남은 것을 제목으로 써 봐요.",
-    crit:[["motive","읽게 된 까닭","책을 읽게 된 까닭이나 처음 느낌을 썼나"],["content","책의 내용","줄거리나 중요한 내용을 간추려 썼나"],["feeling","인상 깊은 장면과 느낌","인상 깊은 장면과 그때의 생각·느낌을 함께 썼나"],["lesson","깨달은 점","책을 읽고 깨달은 점, 나에게 생긴 변화나 다짐을 썼나"]] },
+    crit:[["firstimp","첫인상","제목과 표지를 보고 떠오르는 질문이나 생각 쓰기"],["characters","등장인물","주요 등장인물 소개하기"],["setting","배경","공간적 배경(장소), 시간적 배경(시대) 쓰기"],["scene","기억에 남는 장면","가장 기억에 남는 장면을 고르고, 왜 인상 깊었는지 이유 쓰기"],["thoughts","책 읽고 드는 생각","책을 읽고 나서 떠오르는 나의 경험이나 세상일을 쓰고, 읽기 전과 달라진 생각이나 앞으로의 다짐 쓰기"],["stars","별점","별점(5개 만점)과 추천할 친구를 이유와 함께 쓰기"]] },
   life:    { label:"생활문", ic:"🌈", desc:"내가 겪은 일과 그때의 마음을 쓰는 글", book:false, topic:"어떤 일에 대한 글인가요?", topicPh:"예: 동생과 처음 자전거를 탄 날",
     tip:"그 일에서 가장 기억에 남는 순간이나 한마디를 제목으로 써 봐요.",
     crit:[["event","겪은 일","언제, 어디서, 누구와 무슨 일이 있었는지 알 수 있나"],["detail","생생한 장면","보고, 듣고, 말하고, 한 일을 자세히 썼나"],["feeling","그때의 마음","그때의 마음이나 생각이 드러나나"],["meaning","깨달은 점","그 일로 깨달은 점이나 지금의 생각을 썼나"]] },
@@ -495,6 +495,7 @@ const GENRES = {
     tip:"글에서 가장 하고 싶은 말을 짧게 담아 제목을 써 봐요.",
     crit:[["content","내용","하고 싶은 말이 분명하고 내용이 알찬가"],["structure","짜임","처음-가운데-끝이 자연스럽게 이어지나"],["expression","표현","생생한 표현이나 꾸며 주는 말을 썼나"],["voice","나만의 생각","나만의 생각이나 느낌이 드러나나"]] },
 };
+const KN = n => ["","한","두","세","네","다섯","여섯","일곱","여덟"][n] || n;
 const gOf = d => GENRES[(d && d.genre) || "review"] || GENRES.review;
 const areaLabel = (d, k) => k === "flow" ? "글의 흐름" : ((gOf(d).crit.find(c => c[0] === k) || [])[1] || "생각해 보기");
 function aboutLine(d){ const g = gOf(d); if (g.book) { const b = d.book || {}; return `『${b.title||""}』${b.author ? " · " + b.author : ""}${b.publisher ? " · " + b.publisher : ""}`; } return d.topic || ""; }
@@ -738,9 +739,9 @@ const secDefs = () => gOf(S.d).crit;
 const secBox = () => $("#ocrSections");
 function buildSections(){
   const crit = secDefs();
-  secBox().innerHTML = crit.map((c,i) => `<div class="sec"><label>${i+1}. ${esc(c[1])}</label><div class="d">${esc(c[2])}?</div><div class="editor sm ocr-sec" data-k="${c[0]}" contenteditable="plaintext-only" spellcheck="false"></div></div>`).join("");
+  secBox().innerHTML = crit.map((c,i) => `<div class="sec"><label>${i+1}. ${esc(c[1])}</label><div class="d">${esc(c[2])}${/[나가]$/.test(c[2]) ? "?" : ""}</div><div class="editor sm ocr-sec" data-k="${c[0]}" contenteditable="plaintext-only" spellcheck="false"></div></div>`).join("");
   $$(".ocr-sec", secBox()).forEach(el => { if (el.contentEditable !== "plaintext-only") el.setAttribute("contenteditable","true"); });
-  $("#typeSections").innerHTML = crit.map((c,i) => `<div class="sec"><label for="ts_${c[0]}">${i+1}. ${esc(c[1])}</label><div class="d">${esc(c[2])}?</div><textarea id="ts_${c[0]}" class="editor sm type-sec" data-k="${c[0]}" rows="4" spellcheck="false"></textarea></div>`).join("");
+  $("#typeSections").innerHTML = crit.map((c,i) => `<div class="sec"><label for="ts_${c[0]}">${i+1}. ${esc(c[1])}</label><div class="d">${esc(c[2])}${/[나가]$/.test(c[2]) ? "?" : ""}</div><textarea id="ts_${c[0]}" class="editor sm type-sec" data-k="${c[0]}" rows="4" spellcheck="false"></textarea></div>`).join("");
   S.secGenre = S.d && S.d.genre;
   updateUnsure(); updateCounts();
 }
@@ -930,10 +931,12 @@ const QB = {
     thoughts: [["이 책을 읽고 내 생각이 어떻게 달라졌어?","읽기 전과 읽은 뒤의 나를 비교해 봐."],["책 속 이야기와 비슷한 일을 겪은 적이 있니?","가족, 친구, 학교에서 있었던 일을 떠올려 봐."]],
     recommend: [["이 책을 어떤 친구에게 권하고 싶어? 그 까닭은?","이 책이 꼭 필요한 친구는 어떤 고민을 가진 친구일까?"],["이 책의 좋은 점과 아쉬운 점을 모두 생각해 봤니?","별점을 준다면 몇 개인지, 왜 그런지 생각해 봐."]] },
   reading: {
-    motive: [["이 책을 어떻게 읽게 되었는지 썼니?","누가 추천했는지, 표지나 제목에 끌렸는지 떠올려 봐."],["책을 처음 펼쳤을 때 어떤 느낌이 들었어?","제목을 보고 어떤 이야기일 거라고 생각했는지 떠올려 봐."]],
-    content: [["책의 줄거리를 차례대로 간추려 썼니?","중요한 사건 세 가지만 골라 봐."],["줄거리가 내 느낌보다 훨씬 길지는 않니?","줄거리는 짧게, 내 생각은 길게 써 볼까?"]],
-    feeling: [["가장 인상 깊은 장면에서 어떤 마음이 들었어?","기뻤는지, 슬펐는지, 화가 났는지 마음을 나타내는 말을 찾아봐."],["내가 주인공이라면 그 장면에서 어떻게 했을까?","주인공의 자리에 나를 넣어 생각해 봐."]],
-    lesson: [["이 책을 읽고 새롭게 깨달은 점은 뭐야?","책이 나에게 하고 싶었던 말이 무엇일지 생각해 봐."],["앞으로 해 보고 싶은 일이나 다짐이 생겼니?","작은 것이라도 오늘부터 해 볼 수 있는 일을 떠올려 봐."]] },
+    firstimp: [["제목과 표지를 보고 어떤 질문이 떠올랐니?","'왜 제목이 이럴까?', '표지 속 인물은 누구일까?'처럼 궁금한 점을 적어 봐."],["책을 읽기 전에 어떤 이야기일 거라고 생각했어?","제목과 표지 그림에서 실마리를 찾아봐."]],
+    characters: [["주요 등장인물을 소개했니?","이름과 함께 어떤 성격인지, 무엇을 원하는지 떠올려 봐."],["등장인물 사이의 관계가 드러나니?","누구와 누구가 친구인지, 가족인지, 서로 다투는지 생각해 봐."]],
+    setting: [["이야기가 펼쳐지는 장소를 썼니?","집, 학교, 숲처럼 사건이 일어나는 곳을 찾아봐."],["언제 일어난 이야기인지 썼니?","옛날인지 지금인지, 계절이나 때가 나오는지 살펴봐."]],
+    scene: [["가장 기억에 남는 장면을 골라 썼니?","책을 덮고 나서도 떠오르는 장면을 생각해 봐."],["그 장면이 왜 인상 깊었는지 까닭을 썼니?","그 장면을 읽을 때 내 마음이 어땠는지 떠올려 봐."]],
+    thoughts: [["책 속 이야기와 비슷한 내 경험이나 세상일이 있니?","가족, 친구, 학교, 뉴스에서 본 일을 떠올려 봐."],["읽기 전과 달라진 생각이나 앞으로의 다짐을 썼니?","작은 것이라도 오늘부터 해 볼 수 있는 일을 떠올려 봐."]],
+    stars: [["별점을 몇 개 주었는지, 왜 그런지 썼니?","좋았던 점과 아쉬웠던 점을 함께 생각해 봐."],["이 책을 어떤 친구에게 추천하고 싶어? 그 까닭은?","이 책이 꼭 필요한 친구는 어떤 고민을 가진 친구일까?"]] },
   life: {
     event: [["언제, 어디서, 누구와 있었던 일인지 글에 다 들어 있니?","누가·언제·어디서·무엇을·어떻게·왜를 하나씩 확인해 봐."],["일이 일어난 차례대로 썼니?","처음에 무슨 일이 있었고, 그다음에는 어떻게 됐는지 순서를 떠올려 봐."]],
     detail: [["그때 들었던 소리나 누군가 한 말을 넣어 보면 어떨까?","큰따옴표(“ ”)로 실제로 했던 말을 옮겨 볼 수 있어."],["그 장면이 눈앞에 그려지도록 자세히 썼니?","보이는 것, 들리는 것, 냄새, 느낌 중 하나를 더해 봐."]],
@@ -972,7 +975,8 @@ function enterRevise(){
 let workTimer = null;
 $("#workEditor").addEventListener("input", () => { updateCounts(); clearTimeout(workTimer); workTimer = setTimeout(() => save({ workText: $("#workEditor").value }), 2500); });
 function renderSelfCheck(){
-  $("#selfCheck").innerHTML = gOf(S.d).crit.map(c => `<div class="sc-item"><b>${esc(c[1])}</b><div class="d">${esc(c[2])}?</div>
+  $("#selfN").textContent = KN(gOf(S.d).crit.length);
+  $("#selfCheck").innerHTML = gOf(S.d).crit.map(c => `<div class="sc-item"><b>${esc(c[1])}</b><div class="d">${esc(c[2])}${/[나가]$/.test(c[2]) ? "?" : ""}</div>
     <div class="sc-btns">${[0,1,2].map(v => `<button data-k="${c[0]}" data-v="${v}" class="${S.self[c[0]] === v ? "on" : ""}">${SC_LABEL[v]}</button>`).join("")}</div></div>`).join("");
   $$("#selfCheck [data-k]").forEach(b => b.addEventListener("click", () => { S.self[b.dataset.k] = +b.dataset.v; $("#coachMsg").classList.add("hidden"); renderSelfCheck(); }));
 }
@@ -981,7 +985,7 @@ function renderCoach(){
   renderSelfCheck();
   const c = S.d.coach || []; const last = c[c.length-1];
   if (last) {
-    $("#coachBody").innerHTML = (last.done ? `<div class="note good">👏 네 가지가 모두 충분하다고 했어요! 마지막으로 이것만 확인해 봐요.</div>` : "") +
+    $("#coachBody").innerHTML = (last.done ? `<div class="note good">👏 모든 요소가 충분하다고 했어요! 마지막으로 이것만 확인해 봐요.</div>` : "") +
       (last.questions||[]).map((q,i) => `<div class="qcard"><span class="area">${esc(areaLabel(S.d, q.area))}</span><div class="q">${esc(q.q)}</div>${q.hint ? `<button data-h="${i}">💡 힌트 보기</button><div class="hint hidden" id="hint${i}">${esc(q.hint)}</div>` : ""}</div>`).join("");
     $$("#coachBody [data-h]").forEach(b => b.addEventListener("click", () => { $("#hint"+b.dataset.h).classList.remove("hidden"); b.remove(); }));
   } else $("#coachBody").innerHTML = "";
@@ -994,7 +998,7 @@ $("#btnCoach").addEventListener("click", () => {
   const msg = $("#coachMsg"); msg.classList.add("hidden");
   const g = gOf(S.d); const keys = g.crit.map(c => c[0]);
   if (text.length < 20) { msg.textContent = "글이 너무 짧아요."; msg.classList.remove("hidden"); return; }
-  if (keys.some(k => S.self[k] === undefined)) { msg.textContent = "네 가지를 모두 골라 주세요."; msg.classList.remove("hidden"); return; }
+  if (keys.some(k => S.self[k] === undefined)) { msg.textContent = `${KN(keys.length)} 가지를 모두 골라 주세요.`; msg.classList.remove("hidden"); return; }
   const c = S.d.coach || []; const round = c.length;
   const bank = QB[S.d.genre] || QB.review;
   const weak = keys.filter(k => S.self[k] < 2).sort((a,b) => S.self[a] - S.self[b]).slice(0,3);
