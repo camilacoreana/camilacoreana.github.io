@@ -202,7 +202,11 @@ textarea.editor.sm{min-height:110px}
 .ghead{display:flex;gap:12px;align-items:flex-start}
 .ghead .gcov{flex:none;width:66px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;box-shadow:0 2px 6px rgba(59,47,42,.18);background:#F1ECE8}
 .ghead .gmain{display:flex;flex-direction:column;gap:6px;min-width:0}
-.mcov{float:right;width:110px;margin:0 0 10px 14px;border-radius:8px;box-shadow:0 3px 10px rgba(59,47,42,.2)}
+.mbook{display:flex;gap:22px;align-items:flex-end;margin:16px 0 14px}
+.mbook .mcov{flex:none;width:220px;max-width:42%;border-radius:10px;box-shadow:0 6px 18px rgba(59,47,42,.25);background:#F1ECE8}
+.mbook .minfo{min-width:0}
+.mbook .minfo .bk{font-size:17px;color:var(--sub);margin-bottom:6px;word-break:keep-all}
+@media (max-width:600px){.mbook{flex-direction:column;align-items:center;text-align:center}.mbook .mcov{width:180px;max-width:70%}}
 .g-genre{align-self:flex-start;background:var(--peach-l);border-radius:999px;padding:1px 10px;font-size:14px}
 .tmode-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#FFF6EF;border:2px dashed var(--peach);border-radius:14px;padding:10px 14px;margin-bottom:12px}
 /* teacher */
@@ -1212,10 +1216,10 @@ function openDetail(id){
   const d = gDocs.find(x => x.id === id); if (!d) return;
   const root = $("#modalRoot");
   root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-label="글 읽기">
-    <div class="row between"><div><span class="g-genre">${gOf(d).ic} ${esc(gOf(d).label)}</span><div class="muted" style="margin-top:6px">${esc(d.grade)}학년 ${esc(d.cls)}반 <b>${esc(d.name)}</b>${d.updatedAt ? " · " + fmtDate(d.updatedAt) : ""}</div>${aboutLine(d) ? `<div class="muted">${esc(aboutLine(d))}</div>` : ""}</div>
+    <div class="row between"><div><span class="g-genre">${gOf(d).ic} ${esc(gOf(d).label)}</span><div class="muted" style="margin-top:6px">${esc(d.grade)}학년 ${esc(d.cls)}반 <b>${esc(d.name)}</b>${d.updatedAt ? " · " + fmtDate(d.updatedAt) : ""}</div>${aboutLine(d) && !d.cover ? `<div class="muted">${esc(aboutLine(d))}</div>` : ""}</div>
     <button class="btn ghost small" data-x="close">닫기</button></div>
-    ${d.cover ? `<img class="mcov" src="${esc(d.cover)}" alt="『${esc(d.book && d.book.title)}』 표지" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
-    <h2 style="margin:14px 0 8px">${esc(d.finalTitle || "(제목 없음)")}</h2>
+    ${d.cover ? `<div class="mbook"><img class="mcov" src="${esc(d.cover)}" alt="『${esc(d.book && d.book.title)}』 표지" referrerpolicy="no-referrer" onerror="this.remove()"><div class="minfo"><div class="bk">${esc(aboutLine(d))}</div><h2 style="margin:0">${esc(d.finalTitle || "(제목 없음)")}</h2></div></div>`
+      : `<h2 style="margin:14px 0 8px">${esc(d.finalTitle || "(제목 없음)")}</h2>`}
     <div class="txt">${esc(d.finalText || "")}</div>
     ${(d.stars || d.recommendTo) ? `<p>${d.stars ? `추천 별점: <span style="color:#F5B31B">${starStr(d.stars)}</span>` : ""}${d.recommendTo ? " · " + esc(d.recommendTo) + "에게 추천해요" : ""}</p>` : ""}
     ${tMode ? `<div class="row between" style="margin-top:18px"><span id="delWrap"><button class="btn danger small" data-x="del">이 글 지우기</button></span><button class="btn small" data-x="dl">이 글만 인쇄하기</button></div>` : ""}
