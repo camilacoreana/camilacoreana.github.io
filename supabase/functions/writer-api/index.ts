@@ -261,21 +261,82 @@ async function doTDelete(p: Record<string, unknown>) {
   return { ok: true };
 }
 
+/* ---------------- 책 표지 (예스24 Open API) ---------------- */
+const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+const coverKey = (title: unknown, author: unknown) => norm(title) + "|" + norm(author);
+async function yesLookup(title: string, author: string, publisher: string): Promise<{ cover: string; link: string; itemId: number } | null> {
+  const key = Deno.env.get("YES24_API_KEY");
+  if (!key || !title) return null;
+  const tryQuery = async (q: string) => {
+    const u = new URL("https://apis.yes24.com/v1/goods/itemList");
+    u.searchParams.set("query", q); u.searchParams.set("category", "BOOK"); u.searchParams.set("pageSize", "10");
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 6000);
+    try {
+      const r = await fetch(u, { headers: { "X-Api-Key": key }, signal: ctl.signal });
+      if (!r.ok) return [];
+      const j = await r.json();
+      return Array.isArray(j?.data?.items) ? j.data.items as Record<string, unknown>[] : [];
+    } catch { return []; } finally { clearTimeout(tm); }
+  };
+  const nt = norm(title), na = norm(author), np = norm(publisher);
+  const score = (it: Record<string, unknown>) => {
+    const t = norm(it.title), a = norm(it.author), p = norm(it.publisher);
+    let s = 0;
+    if (t === nt) s += 10; else if (t.startsWith(nt) || nt.startsWith(t)) s += 6; else if (t.includes(nt) || nt.includes(t)) s += 3; else return -1;
+    if (na && a && (a.includes(na) || na.includes(a))) s += 5;
+    if (np && p && (p.includes(np) || np.includes(p))) s += 2;
+    if (String(it.adultYn) === "Y") return -1;
+    return s;
+  };
+  let items = await tryQuery([title, author].filter(Boolean).join(" "));
+  if (!items.length && author) items = await tryQuery(title);
+  let best: Record<string, unknown> | null = null, bs = -1;
+  for (const it of items) { const s = score(it); if (s > bs) { bs = s; best = it; } }
+  if (!best || bs < 3 || !best.cover) return null;
+  return { cover: String(best.cover), link: String(best.link || ""), itemId: Number(best.itemId) || 0 };
+}
+async function coversFor(books: { title: string; author: string; publisher: string }[]) {
+  const out = new Map<string, { cover: string; link: string } | null>();
+  const keys = [...new Set(books.map((b) => coverKey(b.title, b.author)))].filter((k) => k !== "|");
+  if (!keys.length) return out;
+  const { data } = await sb.from("book_covers").select("key,cover,link,found,updated_at").in("key", keys);
+  const now = Date.now();
+  for (const r of data || []) {
+    const fresh = r.found || (now - Date.parse(String(r.updated_at)) < 3 * 86400_000); // 못 찾은 책은 3일 뒤 다시 찾기
+    if (fresh) out.set(r.key, r.found ? { cover: r.cover, link: r.link } : null);
+  }
+  if (!Deno.env.get("YES24_API_KEY")) return out;
+  const missing = keys.filter((k) => !out.has(k)).slice(0, 8);
+  await Promise.all(missing.map(async (k) => {
+    const b = books.find((x) => coverKey(x.title, x.author) === k)!;
+    const f = await yesLookup(b.title, b.author, b.publisher);
+    out.set(k, f ? { cover: f.cover, link: f.link } : null);
+    await sb.from("book_covers").upsert({ key: k, cover: f?.cover ?? null, link: f?.link ?? null, item_id: f?.itemId ?? null, found: !!f, updated_at: new Date().toISOString() });
+  }));
+  return out;
+}
+
 /* ---------------- 친구들의 글 (공개 갤러리) ---------------- */
 async function doGallery() {
   const { data, error } = await sb.from("writings").select("id,data,updated_at").eq("status", "submitted")
     .order("updated_at", { ascending: false }).limit(500);
   if (error) throw new HttpErr(500, "server", "불러오기 실패");
-  return { items: (data || []).map((r) => {
+  const items = (data || []).map((r) => {
     const d = (r.data || {}) as Record<string, unknown>;
     const b = (d.book && typeof d.book === "object") ? d.book as Record<string, unknown> : null;
     return {
       id: r.id, grade: d.grade, cls: d.cls, name: d.name, genre: d.genre,
-      book: b ? { title: b.title, author: b.author, publisher: b.publisher } : null, topic: d.topic,
+      book: b ? { title: str(b.title, 200), author: str(b.author, 200), publisher: str(b.publisher, 200) } : null, topic: d.topic,
       finalTitle: d.finalTitle, finalText: d.finalText, stars: d.stars, recommendTo: d.recommendTo,
       updatedAt: d.updatedAt || Date.parse(String(r.updated_at)),
-    };
-  }) };
+    } as Record<string, unknown> & { book: { title: string; author: string; publisher: string } | null };
+  });
+  try {
+    const books = items.map((x) => x.book).filter((b): b is { title: string; author: string; publisher: string } => !!(b && b.title));
+    const cv = await coversFor(books);
+    for (const x of items) if (x.book && x.book.title) { const c = cv.get(coverKey(x.book.title, x.book.author)); if (c) { x.cover = c.cover; x.coverLink = c.link; } }
+  } catch (e) { console.error("covers", e); }
+  return { items };
 }
 
 const ACTIONS: Record<string, (p: Record<string, unknown>) => Promise<unknown>> = {
