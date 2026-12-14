@@ -261,6 +261,22 @@ async function doTDelete(p: Record<string, unknown>) {
   return { ok: true };
 }
 
+async function doTUpdate(p: Record<string, unknown>) {
+  await checkPin(p);
+  const id = str(p.id, 40);
+  const title = str(p.finalTitle, 200).trim(), text = str(p.finalText, 20000).trim();
+  if (!text) throw new HttpErr(400, "bad", "본문이 비어 있어요");
+  const { data: row, error: e1 } = await sb.from("writings").select("data").eq("id", id).maybeSingle();
+  if (e1) throw new HttpErr(500, "server", "불러오기 실패");
+  if (!row) throw new HttpErr(404, "not_found", "글이 없어요");
+  const d = { ...(row.data || {}) } as Record<string, unknown>;
+  if (d.finalTextOriginal === undefined) { d.finalTextOriginal = d.finalText ?? ""; d.finalTitleOriginal = d.finalTitle ?? ""; }
+  d.finalTitle = title; d.finalText = text; d.teacherEditedAt = Date.now();
+  const { error } = await sb.from("writings").update({ data: d }).eq("id", id);
+  if (error) throw new HttpErr(500, "server", "저장 실패");
+  return { ok: true, finalTitle: title, finalText: text };
+}
+
 /* ---------------- 책 표지 (예스24 Open API) ---------------- */
 const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
 const coverKey = (title: unknown, author: unknown) => norm(title) + "|" + norm(author);
@@ -341,7 +357,7 @@ async function doGallery() {
 
 const ACTIONS: Record<string, (p: Record<string, unknown>) => Promise<unknown>> = {
   ocr: doOcr, spell: doSpell, coach: doCoach, save: doSave, find: doFind, gallery: doGallery,
-  t_check: async (p) => { await checkPin(p); return { ok: true }; }, t_list: doTList, t_delete: doTDelete,
+  t_check: async (p) => { await checkPin(p); return { ok: true }; }, t_list: doTList, t_delete: doTDelete, t_update: doTUpdate,
 };
 
 Deno.serve(async (req) => {
