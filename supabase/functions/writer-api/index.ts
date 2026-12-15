@@ -277,6 +277,17 @@ async function doTUpdate(p: Record<string, unknown>) {
   return { ok: true, finalTitle: title, finalText: text };
 }
 
+/* ---------------- '나도 읽어볼래!' 반응 ---------------- */
+async function doWantRead(p: Record<string, unknown>) {
+  const id = str(p.id, 40), delta = Number(p.delta) === -1 ? -1 : 1;
+  const { data: row } = await sb.from("writings").select("status,data").eq("id", id).maybeSingle();
+  const g = row && (row.data as Record<string, unknown>)?.genre || "review";
+  if (!row || row.status !== "submitted" || !["review", "reading"].includes(String(g))) throw new HttpErr(404, "not_found", "글이 없어요");
+  const { data, error } = await sb.rpc("bump_want_read", { p_id: id, p_delta: delta });
+  if (error) throw new HttpErr(500, "server", "저장 실패");
+  return { wantRead: data };
+}
+
 /* ---------------- 책 표지 (예스24 Open API) ---------------- */
 const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
 const coverKey = (title: unknown, author: unknown) => norm(title) + "|" + norm(author);
@@ -348,6 +359,14 @@ async function doGallery() {
     } as Record<string, unknown> & { book: { title: string; author: string; publisher: string } | null };
   });
   try {
+    const ids = items.map((x) => x.id as string);
+    if (ids.length) {
+      const { data: rx } = await sb.from("writing_reactions").select("writing_id,want_read").in("writing_id", ids);
+      const m = new Map((rx || []).map((r: { writing_id: string; want_read: number }) => [r.writing_id, r.want_read]));
+      for (const x of items) x.wantRead = m.get(x.id as string) || 0;
+    }
+  } catch (e) { console.error("reactions", e); }
+  try {
     const books = items.map((x) => x.book).filter((b): b is { title: string; author: string; publisher: string } => !!(b && b.title));
     const cv = await coversFor(books);
     for (const x of items) if (x.book && x.book.title) { const c = cv.get(coverKey(x.book.title, x.book.author)); if (c) { x.cover = c.cover; x.coverLink = c.link; } }
@@ -356,7 +375,7 @@ async function doGallery() {
 }
 
 const ACTIONS: Record<string, (p: Record<string, unknown>) => Promise<unknown>> = {
-  ocr: doOcr, spell: doSpell, coach: doCoach, save: doSave, find: doFind, gallery: doGallery,
+  ocr: doOcr, spell: doSpell, coach: doCoach, save: doSave, find: doFind, gallery: doGallery, want_read: doWantRead,
   t_check: async (p) => { await checkPin(p); return { ok: true }; }, t_list: doTList, t_delete: doTDelete, t_update: doTUpdate,
 };
 
