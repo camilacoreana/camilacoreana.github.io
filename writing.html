@@ -208,6 +208,13 @@ textarea.editor.sm{min-height:110px}
 .mbook .minfo{min-width:0}
 .mbook .minfo .bk{font-size:17px;color:var(--sub);margin-bottom:6px;word-break:keep-all}
 @media (max-width:600px){.mbook{flex-direction:column;align-items:center;text-align:center}.mbook .mcov{width:180px;max-width:70%}}
+.wr-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:15px;cursor:pointer;color:var(--ink)}
+.wr-btn:hover{border-color:var(--peach)}
+.wr-btn.on{background:var(--peach-l);border-color:var(--peach);font-weight:bold}
+.wr-btn .n{min-width:1ch;color:var(--sub)}
+.wr-btn.on .n{color:#C2552D}
+.wr-btn.pop{animation:wrpop .35s}
+@keyframes wrpop{50%{transform:scale(1.12)}}
 .g-genre{align-self:flex-start;background:var(--peach-l);border-radius:999px;padding:1px 10px;font-size:14px}
 .tmode-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#FFF6EF;border:2px dashed var(--peach);border-radius:14px;padding:10px 14px;margin-bottom:12px}
 /* teacher */
@@ -1162,6 +1169,28 @@ function filtered(){
 function fmtTime(t){ if (!t) return ""; const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
 function fmtDate(t){ if (!t) return ""; const d = new Date(t); return `${d.getMonth()+1}월 ${d.getDate()}일`; }
 const starStr = n => n ? "★".repeat(n) + "☆".repeat(5 - n) : "";
+/* '나도 읽어볼래!' */
+const WR_KEY = "writing-wantread";
+const wrSet = (() => { try { return new Set(JSON.parse(localStorage.getItem(WR_KEY) || "[]")); } catch { return new Set(); } })();
+const wrSave = () => { try { localStorage.setItem(WR_KEY, JSON.stringify([...wrSet])); } catch {} };
+const isBookGenre = d => ["review","reading"].includes(d.genre || "review");
+const wrBtn = d => isBookGenre(d) ? `<button class="wr-btn ${wrSet.has(d.id) ? "on" : ""}" data-wr="${esc(d.id)}" aria-pressed="${wrSet.has(d.id)}">📖 나도 읽어볼래! <span class="n">${d.wantRead || 0}</span></button>` : "";
+async function toggleWantRead(id){
+  const d = gDocs.find(x => x.id === id); if (!d) return;
+  const on = !wrSet.has(id), delta = on ? 1 : -1;
+  on ? wrSet.add(id) : wrSet.delete(id); wrSave();
+  d.wantRead = Math.max(0, (d.wantRead || 0) + delta); paintWr(id, true);
+  try { const r = await api("want_read", { id, delta }, 15000); if (typeof r.wantRead === "number") { d.wantRead = r.wantRead; paintWr(id); } }
+  catch { on ? wrSet.delete(id) : wrSet.add(id); wrSave(); d.wantRead = Math.max(0, (d.wantRead || 0) - delta); paintWr(id); }
+}
+function paintWr(id, pop){
+  const d = gDocs.find(x => x.id === id); if (!d) return;
+  document.querySelectorAll(`[data-wr="${CSS.escape(id)}"]`).forEach(b => {
+    const on = wrSet.has(id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector(".n").textContent = d.wantRead || 0;
+    if (pop && on) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+  });
+}
+function bindWr(scope){ scope.querySelectorAll("[data-wr]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); toggleWantRead(b.dataset.wr); })); }
 function renderGallery(){
   const classes = [...new Set(gDocs.filter(d => !$("#tfGrade").value || String(d.grade) === $("#tfGrade").value).map(d => d.cls))].sort((a,b)=>a-b);
   const cv = $("#tfClass").value;
@@ -1179,10 +1208,12 @@ function renderGallery(){
       ${aboutLine(d) ? `<div class="about">${esc(aboutLine(d))}</div>` : ""}
       <p class="ex">${esc((d.finalText || "").slice(0, 200))}</p>
       ${d.stars ? `<div class="stars">${starStr(d.stars)}</div>` : ""}
+      ${wrBtn(d)}
       ${tMode ? `<button class="btn danger small gdel" data-del="${esc(d.id)}">🗑 지우기</button>` : ""}
     </article>`).join("")
     : `<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0">${gDocs.length ? "찾는 글이 없어요." : "아직 완성한 글이 없어요."}</p>`;
   $$("#gGrid [data-sel]").forEach(cb => { cb.addEventListener("click", e => e.stopPropagation()); cb.addEventListener("change", () => { cb.checked ? tSel.add(cb.dataset.sel) : tSel.delete(cb.dataset.sel); cb.closest(".gcard").classList.toggle("sel", cb.checked); updPrint(); }); });
+  bindWr($("#gGrid"));
   $$("#gGrid [data-del]").forEach(bt => bt.addEventListener("click", e => { e.stopPropagation(); askDelete([bt.dataset.del]); }));
   $$("#gGrid .gcard").forEach(el => { el.addEventListener("click", () => openDetail(el.dataset.id)); el.addEventListener("keydown", e => { if (e.key === "Enter") openDetail(el.dataset.id); }); });
   $("#tAll").checked = tMode && rows.length > 0 && rows.every(d => tSel.has(d.id));
@@ -1230,12 +1261,14 @@ function openDetail(id){
     ${d.cover ? `<div class="mbook"><img class="mcov" src="${esc(d.cover)}" alt="『${esc(d.book && d.book.title)}』 표지" referrerpolicy="no-referrer" onerror="this.remove()"><div class="minfo"><div class="bk">${esc(aboutLine(d))}</div><h2 style="margin:0">${esc(d.finalTitle || "(제목 없음)")}</h2></div></div>`
       : `<h2 style="margin:14px 0 8px">${esc(d.finalTitle || "(제목 없음)")}</h2>`}
     <div class="txt">${esc(d.finalText || "")}</div>
+    ${isBookGenre(d) ? `<div style="margin-top:14px">${wrBtn(d)}</div>` : ""}
     ${(d.stars || d.recommendTo) ? `<p>${d.stars ? `추천 별점: <span style="color:#F5B31B">${starStr(d.stars)}</span>` : ""}${d.recommendTo ? " · " + esc(d.recommendTo) + "에게 추천해요" : ""}</p>` : ""}
     ${tMode ? `<div class="row between" style="margin-top:18px"><span id="delWrap"><button class="btn danger small" data-x="del">이 글 지우기</button></span><span class="row"><button class="btn sky small" data-x="edit">✏️ 글 고치기</button><button class="btn small" data-x="dl">이 글만 인쇄하기</button></span></div>` : ""}
   </div></div>`;
   const close = () => root.innerHTML = "";
   root.querySelector(".modal-bg").addEventListener("click", e => { if (e.target.classList.contains("modal-bg")) close(); });
   root.querySelector('[data-x="close"]').onclick = close;
+  bindWr(root);
   if (!tMode) return;
   root.querySelector('[data-x="dl"]').onclick = () => makePrint([fullOf(d)]);
   root.querySelector('[data-x="del"]').onclick = () => askDelete([id]);
