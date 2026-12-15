@@ -21,7 +21,7 @@ const GENRES: Record<string, { label: string; desc: string; book: boolean; crit:
   review: { label: "서평", desc: "책을 소개하고 평가하며 추천하는 글", book: true,
     crit: [["author", "작가 소개 + 수상", "작가가 어느 나라 사람인지, 어떤 책을 썼는지 쓰기. 수상 이력이 있다면 쓰기"], ["coverintro", "표지와 내용 소개", "표지와 제목을 보고 떠오르는 질문 쓰고, 누가 누구랑 무엇을 하는 이야기인지 쓰기"], ["scene", "인상 깊은 장면", "가장 기억에 남는 장면이나 문장을 골라 쓰고, 어떤 생각을 할 수 있게 되는지 쓰기"], ["regret", "아쉬운 점", "책의 내용 또는 구성, 가격 등 아쉬운 점이 있다면 쓰기"], ["rating", "별점, 추천", "5점 만점에 몇 점인지 쓰고, 어떤 사람에게 추천하는지, 이 책을 읽으면 어떤 점이 좋은지 쓰기"]] },
   reading: { label: "독서감상문", desc: "책을 읽고 느낀 점을 쓰는 글", book: true,
-    crit: [["firstimp", "첫인상", "제목과 표지를 보고 떠오르는 질문이나 생각 쓰기"], ["characters", "등장인물", "주요 등장인물 소개하기"], ["setting", "배경", "공간적 배경(장소), 시간적 배경(시대) 쓰기"], ["scene", "기억에 남는 장면", "가장 기억에 남는 장면을 고르고, 왜 인상 깊었는지 이유 쓰기"], ["thoughts", "책 읽고 드는 생각", "책을 읽고 나서 떠오르는 나의 경험이나 세상일을 쓰고, 읽기 전과 달라진 생각이나 앞으로의 다짐 쓰기"], ["stars", "별점", "별점(5개 만점)과 추천할 친구를 이유와 함께 쓰기"]] },
+    crit: [["firstimp", "첫인상", "제목과 표지를 보고 떠오르는 질문이나 생각 쓰기"], ["plot", "배경과 줄거리", "배경(장소, 시대)을 쓰고, 누가 누구랑 무엇을 하는 이야기인지 간단히 쓰기"], ["scene", "기억에 남는 장면", "가장 기억에 남는 장면을 고르고, 왜 인상 깊었는지 이유 쓰기"], ["thoughts", "책 읽고 드는 생각", "책을 읽고 나서 떠오르는 나의 경험이나 세상일을 쓰고, 읽기 전과 달라진 생각이나 앞으로의 다짐 쓰기"], ["stars", "별점", "별점(5개 만점)과 추천할 친구를 이유와 함께 쓰기"]] },
   life: { label: "생활문", desc: "내가 겪은 일과 그때의 마음을 쓰는 글", book: false,
     crit: [["event", "겪은 일", "언제, 어디서, 누구와 무슨 일이 있었는지 쓰기"], ["detail", "생생한 장면", "눈으로 본 것, 소리를 들은 것 등 장면을 자세히 쓰기"], ["feeling", "그때의 마음", "그때의 마음이나 기분이 어땠는지 쓰기"], ["meaning", "깨달은 점", "그 일로 깨달은 점이나 달라진 생각 쓰기"]] },
   opinion: { label: "주장하는 글", desc: "내 의견을 까닭과 함께 밝히는 글", book: false,
@@ -128,7 +128,7 @@ async function doOcr(p: Record<string, unknown>) {
 2. 원고지나 줄 공책의 줄바꿈은 무시하고 이어서 적어. 학생이 문단을 바꾼 곳(들여쓰기, 줄을 비움)만 줄바꿈 한 번(\\n)으로 나눠. 빈 줄은 넣지 마.
 3. 줄을 그어 지운 글자는 빼고, 끼워 넣은 글자(∨ 표시 등)는 그 자리에 넣어.
 4. 글씨가 흐리거나 모양이 애매해서 확실하지 않은 낱말은 네가 가장 그럴듯하게 읽은 글자로 적고 [[ ]]로 감싸. 예: 나는 [[주인공]]이 부러웠다. 확실하지 않으면 망설이지 말고 표시해.
-5. 학년·반·이름 같은 머리글은 빼고 본문만 적어. (편지의 받는 사람, 끝인사, 날짜, 쓴 사람은 본문이니 그대로 적어.)
+5. 학년·반·이름 같은 머리글은 빼고 본문만 적어. (편지의 받는 사람, 끝인사, 날짜, 쓴 사람은 본문이니 그대로 적어.) 학생이 손으로 쓴 글 제목이 있으면 본문에 넣지 말고 title에 따로 적어. 책 제목이나 인쇄된 글자는 title이 아니야. 제목이 없으면 빈 문자열로 둬.
 6. 사진이 표로 된 활동지라면, 인쇄된 글자(칸 이름, '~쓰기' 같은 안내 문구, 도서명·지은이·출판사 칸)는 모두 빼고 학생이 손으로 쓴 글만 옮겨.
 7. 옮긴 글을 아래 ${["","한","두","세","네","다섯","여섯","일곱","여덟"][g.crit.length] || g.crit.length} 칸에 나눠 담아.
 ${g.crit.map((c) => "- " + c[0] + " (" + c[1] + "): " + c[2]).join("\n")}
@@ -136,7 +136,7 @@ ${g.crit.map((c) => "- " + c[0] + " (" + c[1] + "): " + c[2]).join("\n")}
    - 활동지가 아니면 글의 차례를 지키면서 내용에 가장 알맞은 칸에 문단을 나눠 담아. 맞는 칸이 없는 문장은 바로 앞 문장과 같은 칸에 넣어.
    - 글을 고치거나 줄이거나 보태지 마. 쓴 글이 하나도 빠지지 않게 해. 내용이 없는 칸은 빈 문자열로 둬.
 
-JSON 하나만 출력해: {"readable": true 또는 false, "sections": {${g.crit.map((c) => '"' + c[0] + '": "그 칸에 담은 글"').join(", ")}}, "note": "사진에 대한 짧은 안내(문제가 없으면 빈 문자열)"}
+JSON 하나만 출력해: {"readable": true 또는 false, "title": "학생이 쓴 글 제목", "sections": {${g.crit.map((c) => '"' + c[0] + '": "그 칸에 담은 글"').join(", ")}}, "note": "사진에 대한 짧은 안내(문제가 없으면 빈 문자열)"}
 글을 읽을 수 없는 사진(너무 흐림, 글이 없음 등)이면 readable을 false로, note에 초등학생이 이해할 말로 이유를 적어.`;
   const r = Deno.env.get("GEMINI_API_KEY")
     ? parseJSON(await gemini([...datas.map((d) => ({ inline_data: { mime_type: "image/jpeg", data: d } })), { text: prompt }]))
@@ -145,7 +145,7 @@ JSON 하나만 출력해: {"readable": true 또는 false, "sections": {${g.crit.
   const src = (r.sections && typeof r.sections === "object") ? r.sections as Record<string, unknown> : {};
   for (const c of g.crit) sections[c[0]] = str(src[c[0]], 8000);
   const text = str(r.text, 20000) || g.crit.map((c) => sections[c[0]]).filter(Boolean).join("\n");
-  return { readable: !!r.readable, sections, text, note: str(r.note, 300) };
+  return { readable: !!r.readable, title: str(r.title, 60).trim(), sections, text, note: str(r.note, 300) };
 }
 
 async function doSpell(p: Record<string, unknown>) {
