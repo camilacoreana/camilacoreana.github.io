@@ -641,7 +641,7 @@ function fillFromDoc(){
   if (d.draftSource === "photo" && secs) { renderOcrSections(secs, true); $("#ocrResult").classList.remove("hidden"); $("#photoPick").classList.add("hidden"); S.ocrDone = true; $("#photoView").innerHTML = '<p class="muted">사진은 저장되지 않아요. 종이 원고를 옆에 두고 비교해 주세요.</p>'; }
   setTab(d.draftSource === "typed" ? "type" : "photo");
   $("#workEditor").value = d.workText || d.spellText || "";
-  $("#finalEditor").value = oneNL(d.finalText || d.workText);
+  $("#finalEditor").value = oneNL(d.finalText || d.workText, d.genre);
   $("#fTitle").value = d.finalTitle || d.draftTitle || "";
   $("#dTitle").value = d.draftTitle || d.finalTitle || ""; $("#fRec").value = d.recommendTo || "";
   renderStars(); renderCoach(); updateCounts();
@@ -803,8 +803,10 @@ function setTypeSections(secs){
 const cleanTxt = t => String(t || "").replace(/ /g," ").replace(/\n{3,}/g,"\n\n").trim();
 function ocrSectionsVal(){ const o = {}; $$(".ocr-sec", secBox()).forEach(el => o[el.dataset.k] = cleanTxt(el.innerText)); return o; }
 function typeSectionsVal(){ const o = {}; $$(".type-sec").forEach(el => o[el.dataset.k] = cleanTxt(el.value)); return o; }
-const oneNL = t => String(t || "").replace(/\r/g, "").replace(/[ \t]*\n[ \t\n]*/g, "\n\n").trim(); // 문단 사이는 한 줄 띄우기(빈 줄 하나)
-const joinSec = o => secDefs().map(c => oneNL(o[c[0]])).filter(Boolean).join("\n\n");
+// 문단 사이는 한 줄 띄우기(빈 줄 하나). 편지는 끝인사·날짜·쓴 사람처럼 줄만 바꾼 곳을 그대로 둠
+const oneNL = (t, g) => { const x = String(t || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n");
+  return (g === "letter" ? x.replace(/\n[ \t]*\n[ \t\n]*/g, "\n\n") : x.replace(/\n[ \t\n]*/g, "\n\n")).trim(); };
+const joinSec = o => secDefs().map(c => oneNL(o[c[0]], S.d && S.d.genre)).filter(Boolean).join("\n\n");
 secBox().addEventListener("click", e => { const m = e.target.closest("mark.unsure"); if (m) { m.classList.add("checked"); updateUnsure(); } });
 secBox().addEventListener("input", e => {
   const ed = e.target.closest(".ocr-sec"); if (!ed) return;
@@ -1067,7 +1069,7 @@ function renderStars(){
 }
 let finalTimer = null;
 function finalSaveSoon(){ clearTimeout(finalTimer); finalTimer = setTimeout(() => save(collectFinal()), 2500); }
-function collectFinal(){ const rv = gOf(S.d) === GENRES.review; return { finalTitle:$("#fTitle").value.trim(), finalText:oneNL($("#finalEditor").value), recommendTo: rv ? $("#fRec").value.trim() : "", stars: rv ? (S.d.stars||0) : 0 }; }
+function collectFinal(){ const rv = gOf(S.d) === GENRES.review; return { finalTitle:$("#fTitle").value.trim(), finalText:oneNL($("#finalEditor").value, S.d.genre), recommendTo: rv ? $("#fRec").value.trim() : "", stars: rv ? (S.d.stars||0) : 0 }; }
 ["#fTitle","#fRec","#finalEditor"].forEach(s => $(s).addEventListener("input", () => { renderPreview(); updateCounts(); finalSaveSoon(); }));
 function renderPreview(){
   if (!S.d) return;
@@ -1075,7 +1077,7 @@ function renderPreview(){
   $("#preview").innerHTML = `<div class="bk">${g.ic} ${esc(g.label)}${about ? " · " + esc(about) : ""}</div>
     <h3>${esc(f.finalTitle) || '<span class="muted">글 제목을 적어 주세요</span>'}</h3>
     <div class="muted" style="margin-bottom:10px">${esc(S.d.grade)}학년 ${esc(S.d.cls)}반 ${esc(S.d.name)}</div>
-    <div class="txt">${esc(oneNL(f.finalText))}</div>
+    <div class="txt">${esc(oneNL(f.finalText, S.d.genre))}</div>
     ${(f.stars || f.recommendTo) ? `<div class="rec">${f.stars ? `<span style="color:#F5B31B">${"★".repeat(f.stars)}</span><span style="color:#E3D7CF">${"★".repeat(5-f.stars)}</span> ` : ""}${f.recommendTo ? "· " + esc(f.recommendTo) + "에게 추천해요" : ""}</div>` : ""}`;
 }
 $("#btnFinalSpell").addEventListener("click", async () => {
@@ -1216,7 +1218,7 @@ function renderGallery(){
       <h3>${esc(d.finalTitle || "(제목 없음)")}</h3>
       <div class="who">${esc(d.grade)}학년 ${esc(d.cls)}반 <b>${esc(d.name)}</b></div></div></div>
       ${aboutLine(d) ? `<div class="about">${esc(aboutLine(d))}</div>` : ""}
-      <p class="ex">${esc(oneNL(d.finalText).slice(0, 200))}</p>
+      <p class="ex">${esc(oneNL(d.finalText, d.genre).slice(0, 200))}</p>
       ${d.stars ? `<div class="stars">${starStr(d.stars)}</div>` : ""}
       ${wrBtn(d)}
       ${tMode ? `<button class="btn danger small gdel" data-del="${esc(d.id)}">🗑 지우기</button>` : ""}
@@ -1270,7 +1272,7 @@ function openDetail(id){
     <button class="btn ghost small" data-x="close">닫기</button></div>
     ${d.cover ? `<div class="mbook"><img class="mcov" src="${esc(d.cover)}" alt="『${esc(d.book && d.book.title)}』 표지" referrerpolicy="no-referrer" onerror="this.remove()"><div class="minfo"><div class="bk">${esc(aboutLine(d))}</div><h2 style="margin:0">${esc(d.finalTitle || "(제목 없음)")}</h2></div></div>`
       : `<h2 style="margin:14px 0 8px">${esc(d.finalTitle || "(제목 없음)")}</h2>`}
-    <div class="txt">${esc(oneNL(d.finalText))}</div>
+    <div class="txt">${esc(oneNL(d.finalText, d.genre))}</div>
     ${isBookGenre(d) ? `<div style="margin-top:14px">${wrBtn(d)}</div>` : ""}
     ${(d.stars || d.recommendTo) ? `<p>${d.stars ? `추천 별점: <span style="color:#F5B31B">${starStr(d.stars)}</span>` : ""}${d.recommendTo ? " · " + esc(d.recommendTo) + "에게 추천해요" : ""}</p>` : ""}
     ${tMode ? `<div class="row between" style="margin-top:18px"><span id="delWrap"><button class="btn danger small" data-x="del">이 글 지우기</button></span><span class="row"><button class="btn sky small" data-x="edit">✏️ 글 고치기</button><button class="btn small" data-x="dl">이 글만 인쇄하기</button></span></div>` : ""}
@@ -1292,7 +1294,7 @@ function editDetail(id){
     <label class="f" for="eTitle" style="margin-top:14px">글 제목</label>
     <input id="eTitle" class="in" maxlength="200" value="${esc(d.finalTitle || "")}">
     <label class="f" for="eText" style="margin-top:12px">본문</label>
-    <textarea id="eText" class="editor" style="min-height:340px" spellcheck="false">${esc(oneNL(d.finalText))}</textarea>
+    <textarea id="eText" class="editor" style="min-height:340px" spellcheck="false">${esc(oneNL(d.finalText, d.genre))}</textarea>
     <div class="counter" id="eCount"></div>
     <p id="eMsg" class="note warn hidden" style="margin-top:10px"></p>
     <div class="row end" style="margin-top:14px"><button class="btn ghost small" data-x="cancel">취소</button><button class="btn small" data-x="save">저장하기</button></div>
@@ -1301,7 +1303,7 @@ function editDetail(id){
   $("#eText").addEventListener("input", cnt); cnt();
   root.querySelector('[data-x="cancel"]').onclick = () => openDetail(id);
   root.querySelector('[data-x="save"]').onclick = async e => {
-    const title = $("#eTitle").value.trim(), text = oneNL($("#eText").value), m = $("#eMsg");
+    const title = $("#eTitle").value.trim(), text = oneNL($("#eText").value, d.genre), m = $("#eMsg");
     if (!text) { m.textContent = "본문이 비어 있어요."; m.classList.remove("hidden"); return; }
     e.target.disabled = true; e.target.textContent = "저장하는 중…";
     try {
@@ -1450,7 +1452,7 @@ async function makePrint(list){
     <div class="meta">${esc(d.grade)}학년 ${esc(d.cls)}반${d.num ? " " + esc(d.num) + "번" : ""} <b>${esc(d.name)}</b></div>
     <div class="book">${esc(gOf(d).label)}${aboutLine(d) ? " · " + esc(aboutLine(d)) : ""}</div>
     <h1>${esc(d.finalTitle || "(제목 없음)")}</h1>
-    <div class="txt">${esc(oneNL(d.finalText || d.workText || d.draftRaw))}</div>
+    <div class="txt">${esc(oneNL(d.finalText || d.workText || d.draftRaw, d.genre))}</div>
     ${(d.stars || d.recommendTo) ? `<div class="rec">${d.stars ? "추천 별점 " + "★".repeat(d.stars) + "☆".repeat(5-d.stars) : ""}${d.recommendTo ? " · " + esc(d.recommendTo) + "에게 추천해요" : ""}</div>` : ""}
     ${inc && d.draftRaw ? `<h2>처음 쓴 초고</h2><div class="txt draft">${esc(d.draftRaw)}</div>` : ""}
   </section>`).join("");
