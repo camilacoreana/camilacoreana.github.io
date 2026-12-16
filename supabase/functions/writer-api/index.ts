@@ -125,10 +125,10 @@ async function doOcr(p: Record<string, unknown>) {
 
 규칙:
 1. 학생이 쓴 그대로 옮겨. 맞춤법, 띄어쓰기, 문장부호가 틀려도 절대 고치지 마. 낱말을 더하거나 빼지도 마.
-2. 원고지나 줄 공책의 줄바꿈은 무시하고 이어서 적어. 학생이 문단을 바꾼 곳(들여쓰기, 줄을 비움)만 줄바꿈 한 번(\\n)으로 나눠. 빈 줄은 넣지 마.
+2. 원고지나 줄 공책의 줄바꿈은 무시하고 이어서 적어. 학생이 문단을 바꾼 곳(들여쓰기, 줄을 비움)만 빈 줄(\\n\\n)로 나눠.
 3. 줄을 그어 지운 글자는 빼고, 끼워 넣은 글자(∨ 표시 등)는 그 자리에 넣어.
 4. 글씨가 흐리거나 모양이 애매해서 확실하지 않은 낱말은 네가 가장 그럴듯하게 읽은 글자로 적고 [[ ]]로 감싸. 예: 나는 [[주인공]]이 부러웠다. 확실하지 않으면 망설이지 말고 표시해.
-5. 학년·반·이름 같은 머리글은 빼고 본문만 적어. (편지의 받는 사람, 끝인사, 날짜, 쓴 사람은 본문이니 그대로 적어.) 학생이 손으로 쓴 글 제목이 있으면 본문에 넣지 말고 title에 따로 적어. 책 제목이나 인쇄된 글자는 title이 아니야. 제목이 없으면 빈 문자열로 둬.
+5. 학년·반·이름 같은 머리글은 빼고 본문만 적어. (편지의 받는 사람, 끝인사, 날짜, 쓴 사람은 본문이니 그대로 적어. 편지의 끝인사, 날짜, 쓴 사람은 줄바꿈 한 번(\\n)으로 한 줄씩 나눠.) 학생이 손으로 쓴 글 제목이 있으면 본문에 넣지 말고 title에 따로 적어. 책 제목이나 인쇄된 글자는 title이 아니야. 제목이 없으면 빈 문자열로 둬.
 6. 사진이 표로 된 활동지라면, 인쇄된 글자(칸 이름, '~쓰기' 같은 안내 문구, 도서명·지은이·출판사 칸)는 모두 빼고 학생이 손으로 쓴 글만 옮겨.
 7. 옮긴 글을 아래 ${["","한","두","세","네","다섯","여섯","일곱","여덟"][g.crit.length] || g.crit.length} 칸에 나눠 담아.
 ${g.crit.map((c) => "- " + c[0] + " (" + c[1] + "): " + c[2]).join("\n")}
@@ -144,7 +144,7 @@ JSON 하나만 출력해: {"readable": true 또는 false, "title": "학생이 �
   const sections: Record<string, string> = {};
   const src = (r.sections && typeof r.sections === "object") ? r.sections as Record<string, unknown> : {};
   for (const c of g.crit) sections[c[0]] = str(src[c[0]], 8000);
-  const text = str(r.text, 20000) || g.crit.map((c) => sections[c[0]]).filter(Boolean).join("\n");
+  const text = str(r.text, 20000) || g.crit.map((c) => sections[c[0]]).filter(Boolean).join("\n\n");
   return { readable: !!r.readable, title: str(r.title, 60).trim(), sections, text, note: str(r.note, 300) };
 }
 
