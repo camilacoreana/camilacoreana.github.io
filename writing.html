@@ -791,20 +791,20 @@ function fillSec(el, text, allChecked){
 function renderOcrSections(secs, allChecked){
   const keys = secDefs().map(c => c[0]);
   const extra = Object.keys(secs).filter(k => !keys.includes(k)).map(k => secs[k]).filter(Boolean);
-  $$(".ocr-sec", secBox()).forEach((el, i) => fillSec(el, [secs[el.dataset.k] || "", ...(i === keys.length - 1 ? extra : [])].filter(Boolean).join("\n"), allChecked));
+  $$(".ocr-sec", secBox()).forEach((el, i) => fillSec(el, [secs[el.dataset.k] || "", ...(i === keys.length - 1 ? extra : [])].filter(Boolean).join("\n\n"), allChecked));
   updateUnsure(); updateCounts();
 }
 function setTypeSections(secs){
   const keys = secDefs().map(c => c[0]);
   const extra = Object.keys(secs).filter(k => !keys.includes(k)).map(k => secs[k]).filter(Boolean);
-  $$(".type-sec").forEach((el, i) => { el.value = [secs[el.dataset.k] || "", ...(i === keys.length - 1 ? extra : [])].filter(Boolean).join("\n"); });
+  $$(".type-sec").forEach((el, i) => { el.value = [secs[el.dataset.k] || "", ...(i === keys.length - 1 ? extra : [])].filter(Boolean).join("\n\n"); });
   updateCounts();
 }
 const cleanTxt = t => String(t || "").replace(/ /g," ").replace(/\n{3,}/g,"\n\n").trim();
 function ocrSectionsVal(){ const o = {}; $$(".ocr-sec", secBox()).forEach(el => o[el.dataset.k] = cleanTxt(el.innerText)); return o; }
 function typeSectionsVal(){ const o = {}; $$(".type-sec").forEach(el => o[el.dataset.k] = cleanTxt(el.value)); return o; }
-const oneNL = t => String(t || "").replace(/\r/g, "").replace(/[ \t]*\n[ \t]*\n+/g, "\n").trim(); // 문단은 줄바꿈 한 번으로만
-const joinSec = o => secDefs().map(c => oneNL(o[c[0]])).filter(Boolean).join("\n");
+const oneNL = t => String(t || "").replace(/\r/g, "").replace(/[ \t]*\n[ \t\n]*/g, "\n\n").trim(); // 문단 사이는 한 줄 띄우기(빈 줄 하나)
+const joinSec = o => secDefs().map(c => oneNL(o[c[0]])).filter(Boolean).join("\n\n");
 secBox().addEventListener("click", e => { const m = e.target.closest("mark.unsure"); if (m) { m.classList.add("checked"); updateUnsure(); } });
 secBox().addEventListener("input", e => {
   const ed = e.target.closest(".ocr-sec"); if (!ed) return;
