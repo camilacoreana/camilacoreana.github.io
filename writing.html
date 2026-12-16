@@ -313,6 +313,11 @@ table.list tr.click:hover td{background:#FFFAF6}
       <h2>2. 종이에 쓴 초고를 옮겨요</h2>
       <p class="lead">원고 사진을 올리면 AI가 글자로 바꿔 줘요. 직접 타이핑해도 돼요.</p>
       <p class="muted" style="margin:-8px 0 14px">🤖 사진 속 글자는 AI(구글 Gemini)가 읽어요. 이름이 보이지 않게 본문만 찍어 주세요.</p>
+      <div style="margin-bottom:18px">
+        <label class="f" for="dTitle">내 글의 제목</label>
+        <input id="dTitle" class="in" maxlength="60" placeholder="종이에 쓴 글의 제목을 적어요">
+        <p class="muted" style="margin:6px 0 0;font-size:14px">사진으로 올리면 제목도 함께 읽어 와요. 다르면 고쳐 주세요.</p>
+      </div>
       <div class="tabs">
         <button class="tab on" data-tab="photo">📷 사진으로 올리기</button>
         <button class="tab" data-tab="type">⌨️ 직접 입력하기</button>
@@ -501,7 +506,7 @@ const GENRES = {
     crit:[["author","작가 소개 + 수상","작가가 어느 나라 사람인지, 어떤 책을 썼는지 쓰기. 수상 이력이 있다면 쓰기"],["coverintro","표지와 내용 소개","표지와 제목을 보고 떠오르는 질문 쓰고, 누가 누구랑 무엇을 하는 이야기인지 쓰기"],["scene","인상 깊은 장면","가장 기억에 남는 장면이나 문장을 골라 쓰고, 어떤 생각을 할 수 있게 되는지 쓰기"],["regret","아쉬운 점","책의 내용 또는 구성, 가격 등 아쉬운 점이 있다면 쓰기"],["rating","별점, 추천","5점 만점에 몇 점인지 쓰고, 어떤 사람에게 추천하는지, 이 책을 읽으면 어떤 점이 좋은지 쓰기"]] },
   reading: { label:"독서감상문", ic:"📚", desc:"책을 읽고 느낀 점을 쓰는 글", book:true,
     tip:"책 제목을 그대로 쓰기보다, 책을 읽고 내 마음에 남은 것을 제목으로 써 봐요.",
-    crit:[["firstimp","첫인상","제목과 표지를 보고 떠오르는 질문이나 생각 쓰기"],["characters","등장인물","주요 등장인물 소개하기"],["setting","배경","공간적 배경(장소), 시간적 배경(시대) 쓰기"],["scene","기억에 남는 장면","가장 기억에 남는 장면을 고르고, 왜 인상 깊었는지 이유 쓰기"],["thoughts","책 읽고 드는 생각","책을 읽고 나서 떠오르는 나의 경험이나 세상일을 쓰고, 읽기 전과 달라진 생각이나 앞으로의 다짐 쓰기"],["stars","별점","별점(5개 만점)과 추천할 친구를 이유와 함께 쓰기"]] },
+    crit:[["firstimp","첫인상","제목과 표지를 보고 떠오르는 질문이나 생각 쓰기"],["plot","배경과 줄거리","배경(장소, 시대)을 쓰고, 누가 누구랑 무엇을 하는 이야기인지 간단히 쓰기"],["scene","기억에 남는 장면","가장 기억에 남는 장면을 고르고, 왜 인상 깊었는지 이유 쓰기"],["thoughts","책 읽고 드는 생각","책을 읽고 나서 떠오르는 나의 경험이나 세상일을 쓰고, 읽기 전과 달라진 생각이나 앞으로의 다짐 쓰기"],["stars","별점","별점(5개 만점)과 추천할 친구를 이유와 함께 쓰기"]] },
   life:    { label:"생활문", ic:"🌈", desc:"내가 겪은 일과 그때의 마음을 쓰는 글", book:false, topic:"어떤 일에 대한 글인가요?", topicPh:"예: 동생과 처음 자전거를 탄 날",
     tip:"그 일에서 가장 기억에 남는 순간이나 한마디를 제목으로 써 봐요.",
     crit:[["event","겪은 일","언제, 어디서, 누구와 무슨 일이 있었는지 쓰기"],["detail","생생한 장면","눈으로 본 것, 소리를 들은 것 등 장면을 자세히 쓰기"],["feeling","그때의 마음","그때의 마음이나 기분이 어땠는지 쓰기"],["meaning","깨달은 점","그 일로 깨달은 점이나 달라진 생각 쓰기"]] },
@@ -637,7 +642,8 @@ function fillFromDoc(){
   setTab(d.draftSource === "typed" ? "type" : "photo");
   $("#workEditor").value = d.workText || d.spellText || "";
   $("#finalEditor").value = oneNL(d.finalText || d.workText);
-  $("#fTitle").value = d.finalTitle || ""; $("#fRec").value = d.recommendTo || "";
+  $("#fTitle").value = d.finalTitle || d.draftTitle || "";
+  $("#dTitle").value = d.draftTitle || d.finalTitle || ""; $("#fRec").value = d.recommendTo || "";
   renderStars(); renderCoach(); updateCounts();
   $("#spellMain").innerHTML = ""; $("#finalSpell").classList.add("hidden"); $("#finalSpell").innerHTML = "";
 }
@@ -754,6 +760,7 @@ $("#btnOcr").addEventListener("click", async () => {
     if (!r.readable || !secs) { showOcrMsg(r.note || "사진에서 글을 읽지 못했어요. 더 밝고 반듯하게 다시 찍어 볼까요?"); return; }
     if (S.secGenre !== S.d.genre) buildSections();
     renderOcrSections(secs);
+    if (r.title && !$("#dTitle").value.trim()) $("#dTitle").value = String(r.title).slice(0, 60);
     $("#photoView").innerHTML = S.photos.map((p,i) => `<img src="${p.url}" alt="원고 ${i+1}쪽">`).join("");
     $("#photoPick").classList.add("hidden"); $("#ocrResult").classList.remove("hidden"); S.ocrDone = true;
     if (r.note) showOcrMsg(r.note);
@@ -821,12 +828,15 @@ $("#btnStep2").addEventListener("click", () => {
     const left = $$("mark.unsure:not(.checked)", secBox()).length;
     if (left && !box.dataset.ok) { box.innerHTML = `아직 확인하지 않은 노란색이 <b>${left}군데</b> 있어요. 종이와 비교해 봤나요? 다 봤다면 버튼을 한 번 더 눌러 주세요.`; box.classList.remove("hidden"); box.dataset.ok = "1"; return; }
   }
+  const title = $("#dTitle").value.trim();
+  if (!title) { box.textContent = "내 글의 제목을 적어 주세요."; box.classList.remove("hidden"); $("#dTitle").focus(); return; }
   const secs = src === "photo" ? ocrSectionsVal() : typeSectionsVal();
   text = joinSec(secs);
   delete box.dataset.ok; box.classList.add("hidden");
   if (lenNS(text) < minOf(S.d)) { box.innerHTML = shortMsg(lenNS(text), S.d); box.classList.remove("hidden"); return; }
   const changed = text !== S.d.draftRaw;
-  const patch = { draftRaw:text, draftSections:secs, draftSource: src === "photo" ? "photo" : "typed" };
+  const patch = { draftRaw:text, draftSections:secs, draftTitle:title, draftSource: src === "photo" ? "photo" : "typed" };
+  if (!S.d.finalTitle || S.d.finalTitle === S.d.draftTitle) { patch.finalTitle = title; $("#fTitle").value = title; }
   if (changed) { patch.spellText = ""; patch.spellFixes = []; S.spell = null; if (!S.d.coach.length) patch.workText = ""; }
   advance(3, patch);
 });
@@ -962,8 +972,7 @@ const QB = {
     rating: [["5점 만점에 몇 점을 주었는지 썼니?","좋았던 점과 아쉬운 점을 떠올리며 점수를 정해 봐."],["어떤 사람에게 추천하는지, 읽으면 무엇이 좋은지 썼니?","이 책이 꼭 필요한 친구는 어떤 고민이나 관심을 가진 친구일까?"]] },
   reading: {
     firstimp: [["제목과 표지를 보고 어떤 질문이 떠올랐니?","'왜 제목이 이럴까?', '표지 속 인물은 누구일까?'처럼 궁금한 점을 적어 봐."],["책을 읽기 전에 어떤 이야기일 거라고 생각했어?","제목과 표지 그림에서 실마리를 찾아봐."]],
-    characters: [["주요 등장인물을 소개했니?","이름과 함께 어떤 성격인지, 무엇을 원하는지 떠올려 봐."],["등장인물 사이의 관계가 드러나니?","누구와 누구가 친구인지, 가족인지, 서로 다투는지 생각해 봐."]],
-    setting: [["이야기가 펼쳐지는 장소를 썼니?","집, 학교, 숲처럼 사건이 일어나는 곳을 찾아봐."],["언제 일어난 이야기인지 썼니?","옛날인지 지금인지, 계절이나 때가 나오는지 살펴봐."]],
+    plot: [["이야기가 펼쳐지는 장소와 때를 썼니?","집, 학교, 숲처럼 사건이 일어나는 곳과, 옛날인지 지금인지 살펴봐."],["누가 누구랑 무엇을 하는 이야기인지 간단히 썼니?","주인공과 함께 나오는 인물, 그리고 가장 큰 사건을 한두 문장으로 말해 봐."]],
     scene: [["가장 기억에 남는 장면을 골라 썼니?","책을 덮고 나서도 떠오르는 장면을 생각해 봐."],["그 장면이 왜 인상 깊었는지 까닭을 썼니?","그 장면을 읽을 때 내 마음이 어땠는지 떠올려 봐."]],
     thoughts: [["책 속 이야기와 비슷한 내 경험이나 세상일이 있니?","가족, 친구, 학교, 뉴스에서 본 일을 떠올려 봐."],["읽기 전과 달라진 생각이나 앞으로의 다짐을 썼니?","작은 것이라도 오늘부터 해 볼 수 있는 일을 떠올려 봐."]],
     stars: [["별점을 몇 개 주었는지, 왜 그런지 썼니?","좋았던 점과 아쉬웠던 점을 함께 생각해 봐."],["이 책을 어떤 친구에게 추천하고 싶어? 그 까닭은?","이 책이 꼭 필요한 친구는 어떤 고민을 가진 친구일까?"]] },
