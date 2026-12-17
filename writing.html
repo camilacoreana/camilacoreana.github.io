@@ -525,8 +525,8 @@ const GENRES = {
 };
 const KN = n => ["","한","두","세","네","다섯","여섯","일곱","여덟"][n] || n;
 // 글 종류별 최소 글자 수 (띄어쓰기 뺀 글자 수)
-const MIN_CHARS = { review:300, reading:300, life:300, opinion:300, letter:300, explain:300, free:300 };
-const minOf = d => MIN_CHARS[(d && d.genre) || "review"] || 300;
+const MIN_CHARS = { review:200, reading:200, life:200, opinion:200, letter:200, explain:200, free:200 };
+const minOf = d => MIN_CHARS[(d && d.genre) || "review"] || 200;
 const lenNS = s => String(s || "").replace(/\s/g, "").length;
 const shortMsg = (n, d) => `띄어쓰기를 빼고 최소 <b>${minOf(d)}자</b>는 써야 해요. 지금은 ${n}자예요. <b>${minOf(d) - n}자</b>만 더 써 볼까요? 살펴보는 점을 보며 내용을 더 채워 봐요.`;
 const gOf = d => GENRES[(d && d.genre) || "review"] || GENRES.review;
