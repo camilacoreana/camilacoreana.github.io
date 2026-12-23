@@ -137,7 +137,7 @@
           <div class="relative h-40"><canvas id="barChart" role="img" aria-label="분야별 기사 수 막대그래프"></canvas></div>
         </div>
         <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-          <h2 class="text-sm font-bold text-navy-900 mb-3"><i class="fa-solid fa-hashtag text-amber-500"></i> 제목에 많이 나온 낱말</h2>
+          <h2 class="text-sm font-bold text-navy-900 mb-3"><i class="fa-solid fa-hashtag text-amber-500"></i> 기사 제목에 많이 나온 낱말</h2>
           <div id="keyword-pills" class="flex flex-wrap gap-2"></div>
         </div>
       </div>
@@ -208,13 +208,13 @@
       { name: '어린이경제신문', badge: 'bg-amber-100 text-amber-900 border-amber-200', active: 'bg-amber-700 text-white border-amber-700', home: 'https://www.econoi.com/', desc: '돈과 시장, 산업 이야기를 어린이 눈높이로 들려주는 경제 신문이에요. 1998년에 시작했어요.' },
       { name: '소년한국일보', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200', active: 'bg-emerald-700 text-white border-emerald-700', home: 'https://www.kidshankook.kr/', desc: '1960년에 시작한 어린이 신문이에요. 뉴스와 함께 속담, 한자, 한국사 이야기도 실려요.' },
       { name: '소년중앙', badge: 'bg-indigo-100 text-indigo-800 border-indigo-200', active: 'bg-indigo-600 text-white border-indigo-600', home: 'https://sojoong.joins.com/', desc: '중앙일보가 만들어요. 1969년에 잡지로 시작했다가 쉬고, 2013년에 다시 나왔어요. 학생기자단이 취재에 참여해요.' },
-      { name: '어린이과학동아', badge: 'bg-cyan-100 text-cyan-800 border-cyan-200', active: 'bg-cyan-700 text-white border-cyan-700', home: 'https://www.popcornplanet.co.kr/', desc: '동아사이언스가 만드는 어린이 과학 잡지예요. ‘팝콘플래닛’ 누리집에서 기사와 만화를 볼 수 있어요.' },
     ];
     const paperMap = Object.fromEntries(NEWSPAPERS.map(p => [p.name, p]));
     const toArt = (paper, base) => a => ({ paper, date: '2026-' + a[1], category: CATS[a[2]], title: a[3], url: base + '/news/articleView.html?idxno=' + a[0] });
     const ARTICLES = [...EXTRA, ...E.map(toArt('어린이경제신문', 'https://www.econoi.com')), ...H.map(toArt('소년한국일보', 'https://www.kidshankook.kr'))]
       .filter(a => paperMap[a.paper] && /^https?:/.test(a.url)).sort((a, b) => b.date.localeCompare(a.date));
 
+    const USED = CATS.filter(c => ARTICLES.some(a => a.category === c)); // 기사가 있는 분야만 화면에 보임
     // 제목에서 세어 볼 낱말 (기사를 더하면 여기에도 낱말을 더해 주세요)
     const WORDS = ['경제', '크리스마스', '조선', '박물관', '속담', '정치', '겨울', '저출산', '동지', '시전', '축제', '한국사', '반도체', '세금', '산업', '대한민국', '시장', '학교', '건강', '우주', '로봇', '지구', '도서관', '생일', 'AI', '북극', '한지', '판다', '동백', '선거', '태극기', '문화유산'];
 
@@ -275,9 +275,9 @@
       $('direct').className = 'rounded-xl p-4 mb-5 border ' + (none ? 'bg-amber-50 border-amber-400' : 'bg-sky-50 border-sky-100');
       $('ext-links').innerHTML = NEWSPAPERS.map(p => `<a href="${p.home}" target="_blank" rel="noopener noreferrer" onclick="copyWord()" class="px-4 py-2.5 rounded-xl bg-white border border-sky-200 hover:border-sky-500 text-sm font-bold text-navy-900">${p.name} <i class="fa-solid fa-arrow-up-right-from-square text-xs text-sky-700"></i></a>`).join('');
 
-      const counts = CATS.map(c => list.filter(a => a.category === c).length);
+      const counts = USED.map(c => list.filter(a => a.category === c).length);
       if (bar) { bar.data.datasets[0].data = counts; bar.update(); }
-      else if (window.Chart) bar = new Chart($('barChart'), { type: 'bar', data: { labels: CATS.map(c => c.split('/')[0]), datasets: [{ data: counts, backgroundColor: CAT_COLORS, borderRadius: 6, maxBarThickness: 32 }] },
+      else if (window.Chart) bar = new Chart($('barChart'), { type: 'bar', data: { labels: USED.map(c => c.split('/')[0]), datasets: [{ data: counts, backgroundColor: USED.map(c => CAT_COLORS[CATS.indexOf(c)]), borderRadius: 6, maxBarThickness: 32 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
     }
     // 검색한 낱말을 복사해 두어 신문사 검색창에 붙여 넣을 수 있게 함
@@ -286,7 +286,7 @@
       if (q && navigator.clipboard) navigator.clipboard.writeText(q).catch(() => {});
     }
     function setup() {
-      $('category-filter').innerHTML = '<option value="">전체 분야</option>' + CATS.map(c => `<option>${c}</option>`).join('');
+      $('category-filter').innerHTML = '<option value="">전체 분야</option>' + USED.map(c => `<option>${c}</option>`).join('');
       const got = NEWSPAPERS.filter(p => ARTICLES.some(a => a.paper === p.name)).map(p => p.name).join(', ');
       $('count-from').textContent = got;
       $('foot-note').textContent = `기사 목록: ${got} (${CHECKED} 확인). 분야는 제목만 보고 나누었어요.`;
